@@ -94,8 +94,8 @@ margem_eleitoral/
 │   ├── settings.yaml            # Parâmetros de corte temporal, thresholds e metadados
 │   └── taxonomy_mapping.yaml    # Harmonização de institutos, métodos e candidatos
 ├── data/
-│   ├── raw/                     # Snapshots brutos imutáveis por ano (2018, 2022, 2026)
-│   └── processed/               # Datasets limpos e padronizados em Parquet e JSON
+│   ├── raw/                     # Dados brutos por ano e cargo; fontes compartilhadas em compartilhado/
+│   └── processed/               # Dados processados por ano e cargo, em Parquet e JSON
 ├── docs/                        # Documentação técnica e estatística modular
 │   ├── 00_indice_geral.md       # Mapa de leitura e navegação
 │   ├── 01_visao_geral_e_arquitetura.md
@@ -138,6 +138,9 @@ margem_eleitoral/
 ├── pyproject.toml               # Configuração do projeto, scripts e dependências uv
 └── uv.lock                      # Trava determinística de dependências
 ```
+
+Em `data/raw/{ano}/{cargo}/` e `data/processed/{ano}/{cargo}/`, os cargos são `presidente`, `governador` e `senador`. O arquivo nacional bruto de registros PesqEle, que reúne vários cargos, fica em `data/raw/{ano}/compartilhado/`; o censo processado atual é filtrado para presidente. Os nomes dos arquivos preservam ano e turno para facilitar sua identificação fora da pasta.
+
 
 ---
 

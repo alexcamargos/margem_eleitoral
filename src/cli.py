@@ -6,15 +6,18 @@ executar/ajustar os modelos agregador e preditivo diretamente pelo terminal.
 """
 
 import argparse
+import csv
 import dataclasses
 import json
 import sys
+import zipfile
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 import httpx
 import polars as pl
+import yaml
 
 from src.analytics.aggregator_model import compute_poll_aggregation_series
 from src.analytics.predictive_model import (
@@ -97,7 +100,16 @@ def cmd_status(args: argparse.Namespace) -> None:
             print(
                 f"   * Levantamento mais recente: {latest_poll.instituto_nome_fantasia} (Fim: {latest_poll.data_fim_campo.strftime('%d/%m/%Y')})"
             )
-    except (FileNotFoundError, OSError, ValueError, KeyError) as e:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        csv.Error,
+        httpx.HTTPError,
+        pl.exceptions.PolarsError,
+        yaml.YAMLError,
+    ) as e:
         print(f"[!] Alerta ao carregar dataset: {e}")
 
     if turno == 2:
@@ -135,7 +147,7 @@ def cmd_audit(args: argparse.Namespace) -> None:
             )
         else:
             print("   [OK] 100% dos levantamentos coincidem com registros oficiais do TSE.")
-    except (FileNotFoundError, OSError, ValueError, KeyError) as e:
+    except (OSError, ValueError, KeyError, csv.Error, pl.exceptions.PolarsError) as e:
         print(f"[ERRO] Falha durante a auditoria: {e}", file=sys.stderr)
         sys.exit(1)
     print("=" * 70 + "\n")
@@ -157,7 +169,7 @@ def cmd_sync(args: argparse.Namespace) -> None:
 
             extractor = TSEResultsExtractor(year=year, turno=turno)
             res = extractor.fetch_from_tse_api()
-            dest = extractor.save_processed()
+            dest = extractor.save_processed(result=res)
             print("[OK] Apuração oficial obtida e validada diretamente do TSE com sucesso!")
             print(f"-> Votos Válidos: {res.total_votos_validos:,}")
             print(
@@ -192,7 +204,7 @@ def cmd_sync(args: argparse.Namespace) -> None:
                 f"validadas ({audit.get('taxa_conformidade', 0.0) * 100:.1f}%)"
             )
             print(f"-> Dataset Parquet atualizado: {res.get('parquet_path')}")
-        except (httpx.HTTPError, OSError, ValueError) as e:
+        except (httpx.HTTPError, OSError, ValueError, pl.exceptions.PolarsError) as e:
             print(f"[ERRO] Falha ao sincronizar via feed web: {e}", file=sys.stderr)
             sys.exit(1)
         print("=" * 70 + "\n")
@@ -204,7 +216,14 @@ def cmd_sync(args: argparse.Namespace) -> None:
         synced = collector.sync_official_second_round_polls(force_download=args.force)
         print("[OK] Sincronização concluída com sucesso!")
         print(f"-> Foram integradas e validadas {len(synced)} pesquisas de 2º Turno.")
-    except (httpx.HTTPError, OSError, ValueError) as e:
+    except (
+        httpx.HTTPError,
+        OSError,
+        ValueError,
+        csv.Error,
+        pl.exceptions.PolarsError,
+        zipfile.BadZipFile,
+    ) as e:
         print(f"[ERRO] Falha ao sincronizar com o TSE: {e}", file=sys.stderr)
         sys.exit(1)
     print("=" * 70 + "\n")
@@ -354,7 +373,7 @@ def cmd_process(args: argparse.Namespace) -> None:
     try:
         run_etl_for_year(year=year, turno=turno)
         print("[OK] Processamento concluído com sucesso!")
-    except (FileNotFoundError, OSError, ValueError, KeyError) as e:
+    except (OSError, ValueError, KeyError, csv.Error, pl.exceptions.PolarsError) as e:
         print(f"[ERRO] Falha no processamento: {e}", file=sys.stderr)
         sys.exit(1)
 
@@ -442,7 +461,16 @@ def cmd_predict(args: argparse.Namespace) -> None:
             print(
                 f"   -> Calibração empírica do 1º Turno ativa: {len(calib_t1)} institutos calibrados."
             )
-        except (FileNotFoundError, OSError, ValueError, KeyError) as e:
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            TypeError,
+            csv.Error,
+            httpx.HTTPError,
+            pl.exceptions.PolarsError,
+            yaml.YAMLError,
+        ) as e:
             print(f"   -> Aviso: Não foi possível carregar calibração do 1º Turno: {e}")
 
     try:

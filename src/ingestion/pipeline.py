@@ -5,7 +5,10 @@ para anos eleitorais específicos ou todos os pleitos configurados.
 """
 
 import argparse
+import csv
 import sys
+
+import polars as pl
 
 from src.ingestion.pesqele_collector import PesqEleCollector
 from src.ingestion.tse_results import TSEResultsExtractor
@@ -96,7 +99,7 @@ def main() -> None:
     for yr in years_to_process:
         try:
             run_etl_for_year(year=yr, turno=args.turno)
-        except (FileNotFoundError, OSError, ValueError, KeyError) as e:
+        except (OSError, ValueError, KeyError, csv.Error, pl.exceptions.PolarsError) as e:
             print(f"[ERRO] Falha ao executar ETL para o ano {yr}: {e}", file=sys.stderr)
             sys.exit(1)
 

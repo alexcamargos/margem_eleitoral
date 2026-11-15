@@ -20,7 +20,7 @@ class BaseElectionDataExtractor(ABC):
         Args:
             year: Ano do pleito eleitoral (ex.: 2026, 2022).
             raw_base_dir: Diretório base para persistência de dados brutos.
-                Se None, utiliza o caminho padrão data/raw/{year}.
+                Se None, utiliza o caminho padrão data/raw/{year}/presidente.
 
         Raises:
             ValueError: Se o ano fornecido for inválido.
@@ -31,7 +31,9 @@ class BaseElectionDataExtractor(ABC):
         self.year = year
         repo_root = Path(__file__).resolve().parent.parent.parent
         self.raw_dir = (
-            Path(raw_base_dir) if raw_base_dir else repo_root / "data" / "raw" / str(year)
+            Path(raw_base_dir)
+            if raw_base_dir
+            else repo_root / "data" / "raw" / str(year) / "presidente"
         )
         self.raw_dir.mkdir(parents=True, exist_ok=True)
 

@@ -40,15 +40,17 @@ uv run app
 ```
 
 ### Modos Alternativos Suportados
-Você também pode disparar a aplicação pelo wrapper na raiz do projeto, por `main.py` ou diretamente pelo Streamlit:
+Você também pode disparar a aplicação pelo ponto de entrada unificado na raiz do projeto ou diretamente pelo Streamlit:
 ```bash
-uv run app.py
-# ou: uv run python main.py
+uv run python main.py
+# ou com subcomando e flags do Streamlit:
+uv run python main.py app --server.port 8502
 ```
 
 Ou pelo comando verboso tradicional do Streamlit:
 ```bash
-uv run streamlit run src/presentation/app.py
+uv run streamlit run main.py
+# ou: uv run streamlit run src/presentation/app.py
 ```
 
 Após o disparo, a interface estará acessível no navegador padrão no endereço local:
@@ -58,7 +60,7 @@ Após o disparo, a interface estará acessível no navegador padrão no endereç
 
 ## Interface de Linha de Comando (CLI `margem`)
 
-O utilitário CLI `margem` (`src/cli.py`) oferece controle total sobre dados, auditoria, ingestão e ajuste de modelos diretamente pelo terminal:
+O utilitário CLI `margem` (`src/cli.py`, também acessível via `uv run python main.py <subcomando>`) oferece controle total sobre dados, auditoria, ingestão e ajuste de modelos diretamente pelo terminal:
 
 ### 1. Consultar Status do Ciclo Eleitoral
 ```bash
@@ -131,8 +133,8 @@ uv run pytest --cov=src --cov-report=term-missing tests/
 
 ### 3. Inventário dos Arquivos de Teste
 * `tests/test_aggregator.py`: Decaimento exponencial, meias-vidas e bandas de credibilidade.
-* `tests/test_app.py`: Inicialização do estado de sessão, seletores e montagem de abas.
-* `tests/test_cli.py`: Subcomandos da CLI `margem` (`status`, `sync`, `add-poll`, `audit`, `process`, `predict`).
+* `tests/test_app.py`: Inicialização do estado de sessão, seletores, montagem de abas e roteamento do entrypoint `main.py`.
+* `tests/test_cli.py`: Subcomandos da CLI `margem` (`status`, `sync`, `add-poll`, `audit`, `process`, `predict`, `collect`).
 * `tests/test_components.py`: Construção das figuras Plotly para Forest Plot, Small Multiples e barras segmentadas.
 * `tests/test_data_loader.py`: Carregamento colunar Parquet, conversão de schemas e filtros de sessão.
 * `tests/test_documentation_modal.py`: Renderização do modal metodológico com abas técnica e não-técnica.
@@ -164,23 +166,25 @@ uv run pytest --cov=src --cov-report=term-missing tests/
 O projeto impõe conformidade estrita com o PEP 8 utilizando o [Ruff](https://docs.astral.sh/ruff/):
 
 ```bash
-uv run ruff check src/ tests/
+uv run ruff check main.py src/ tests/
 ```
 
 Para formatar o código automaticamente:
 ```bash
-uv run ruff format src/ tests/
+uv run ruff format main.py src/ tests/
 ```
 
 ---
 
-## Execução da Raspagem Multi-Cargo em Lote (`get.py`)
+## Execução da Raspagem Multi-Cargo em Lote (`collect`)
 
 Para sincronizar e expandir o banco de pesquisas para todos os cargos e ciclos suportados pelo `MultiOfficeCollector` (`run_full_sync()`):
 ```bash
-uv run python get.py --cargos presidente governador senador --anos 2026 2022 2018
+uv run margem collect --cargos presidente governador senador --anos 2026 2022 2018
+# ou via ponto de entrada unificado:
+uv run python main.py collect --cargos presidente governador senador --anos 2026 2022 2018
 ```
-*(No script atual, `--cargos` e `--anos` registram o escopo solicitado no log, enquanto `run_full_sync()` executa a coleta completa configurada.)*
+*(No subcomando atual, `--cargos` e `--anos` registram o escopo solicitado no log, enquanto `run_full_sync()` executa a coleta completa configurada.)*
 
 ---
 

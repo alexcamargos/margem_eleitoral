@@ -60,11 +60,9 @@ margem_eleitoral/
 │   │   ├── normalizer.py        # Harmonização taxonômica via Unicode NFD e busca exata/substring
 │   │   ├── schemas.py           # Contratos de dados Pydantic v2
 │   │   └── valid_votes.py       # Algoritmo de conversão canônica para votos válidos
-│   └── cli.py                   # Interface de linha de comando com 6 subcomandos
+│   └── cli.py                   # Interface de linha de comando com 7 subcomandos
 ├── tests/                       # Suíte de testes automatizados (pytest)
-├── app.py                       # Wrapper de execução raiz do Streamlit
-├── get.py                       # Utilitário CLI de raspagem multi-cargo (run_full_sync)
-├── main.py                      # Script de entrada alternativo que chama src.presentation.app.run()
+├── main.py                      # Ponto de entrada unificado (UI Streamlit, Cloud e despacho CLI)
 ├── pyproject.toml               # Configuração de build, dependências uv, scripts e linter ruff
 ├── requirements.txt             # Exportação congelada de dependências de produção
 ├── uv.lock                      # Trava determinística de dependências
@@ -74,7 +72,7 @@ margem_eleitoral/
 ### Cobertura dos Dados e Heurísticas de Ingestão
 
 * **Cobertura por cargo e ciclo em `data/processed/`:** Resultados oficiais (`resultado_oficial_*.json`) estão disponíveis para `presidente` (2018, 2022 e 2026); registros do PesqEle (`pesquisas_registradas_tse_*.parquet`) e séries de rejeição (`rejeicao_*.json`) existem apenas para `presidente` em 2022 e 2026 (ausentes em 2018). Os recortes `governador` e `senador` contam atualmente apenas com os arquivos `pesquisas_*.parquet`.
-* **Escopo do pipeline standalone (`pipeline.py`):** O executor direto (`python -m src.ingestion.pipeline --year all`) processa atualmente os ciclos `[2026, 2022]` do diretório `presidente/`. A sincronização multi-cargo completa é orquestrada por `MultiOfficeCollector` (`get.py`).
+* **Escopo do pipeline standalone (`pipeline.py`):** O executor direto (`python -m src.ingestion.pipeline --year all`) processa atualmente os ciclos `[2026, 2022]` do diretório `presidente/`. A sincronização multi-cargo completa é orquestrada por `MultiOfficeCollector` (`uv run margem collect` ou `uv run python main.py collect`).
 * **Heurísticas e fallbacks na coleta:** Em `multi_office_collector.py`, pesquisas anteriores a 2012 recebem identificadores sintéticos determinísticos no padrão esperado pelo schema, e registros sem detalhamento de não-válidos aplicam fator `0.90` com `5.0%` de brancos/nulos e `5.0%` de indecisos na reconstrução de `votos_totais`. Em `pesqele_collector.py` e `web_poll_extractor.py`, existem registros de contingência em código (`SECOND_ROUND_POLLS_2026_RECORDS` e estimativas fixas de 3ª via no 1º turno) para cenários sem resposta de rede.
 
 ---
@@ -120,8 +118,8 @@ flowchart TD
         HypoTests --> Act6["Ato 5: O Veredito Científico (Testes e decomposição)"]
         Predictive & Sensitivity --> Act7["Ato 6: Modelo Preditivo & Previsão (Projeção e Waterfall)"]
         
-        Act1 & Act2 & Act3 & Act4 & Act5 & Act6 & Act7 --> StreamlitApp["app.py (Streamlit Dark Theme)"]
-        DataLoader & Aggregator & Predictive --> CLI["cli.py (Utilitário margem)"]
+        Act1 & Act2 & Act3 & Act4 & Act5 & Act6 & Act7 --> StreamlitApp["main.py / src/presentation/app.py (Streamlit Dark Theme)"]
+        DataLoader & Aggregator & Predictive --> CLI["main.py / src/cli.py (Utilitário margem)"]
     end
 ```
 

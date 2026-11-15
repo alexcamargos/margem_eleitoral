@@ -50,7 +50,7 @@ def render_act6(
     Raises:
         None.
     """
-    st.markdown("## Ato 6: O Veredito Científico (Diagnóstico do Total Survey Error)")
+    st.markdown("## Ato 5: O Veredito Científico (Diagnóstico do Total Survey Error)")
 
     if tse_result is None or not getattr(tse_result, "apuracao_concluida", True):
         st.markdown(

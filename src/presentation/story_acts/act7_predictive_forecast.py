@@ -92,7 +92,7 @@ def render_act7(
     Raises:
         None.
     """
-    st.markdown("## Ato 7: Modelo Preditivo & Previsão Eleitoral (Agregado Multi-Escopo Calibrado)")
+    st.markdown("## Ato 6: Modelo Preditivo & Previsão Eleitoral (Agregado Multi-Escopo Calibrado)")
 
     if not polls:
         st.info(

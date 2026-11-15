@@ -21,6 +21,7 @@ from src.analytics.predictive_model import (
     PredictiveModelConfig,
     compute_first_round_institute_calibration,
     evaluate_promotion_gates,
+    polls_available_at_cutoff,
     predict_election_outcome,
     run_point_in_time_backtest,
 )
@@ -53,7 +54,7 @@ def _compute_simple_poll_average(
     Returns:
         dict[str, float]: Percentual médio simples por candidato (soma 100%).
     """
-    valid = [p for p in polls if p.data_fim_campo <= cutoff_date]
+    valid = polls_available_at_cutoff(polls, cutoff_date)
     if not valid:
         return {c: 0.0 for c in candidates}
     raw = {
@@ -161,7 +162,7 @@ def render_act7(
             step=1,
             help=(
                 "1 dia antes = Véspera da eleição. Ao mover para 7, 14 ou 30 dias antes, "
-                "o modelo ignora todas as pesquisas posteriores àquela data."
+                "o modelo considera pesquisas divulgadas até o fim daquela data."
             ),
         )
 
@@ -197,9 +198,9 @@ def render_act7(
 
     active_calibration = calibration_map if (use_t1_cal and turno_ativo == 2) else None
 
-    earliest_field = min(p.data_fim_campo for p in active_polls)
-    if cutoff_selected < earliest_field:
-        cutoff_selected = earliest_field
+    if not polls_available_at_cutoff(active_polls, cutoff_selected):
+        st.info("Nenhuma pesquisa foi divulgada até o fim da data selecionada.")
+        return
 
     forecast = predict_election_outcome(
         polls=active_polls,
@@ -570,6 +571,11 @@ def render_act7(
             calibration_t1=active_calibration,
             config=config,
         )
+        if bt_df.is_empty():
+            st.info(
+                "Nenhuma pesquisa estava disponível nos horizontes de backtesting selecionados."
+            )
+            return
         gates_eval = evaluate_promotion_gates(bt_df, config=config)
 
         if gates_eval["promoted"]:

@@ -21,7 +21,7 @@ def render_act1() -> None:
     Raises:
         None.
     """
-    st.markdown("## Ato 1: O Princípio da Incerteza")
+    st.markdown("## O Princípio da Incerteza")
     st.markdown(
         """
         > *“Como é possível que apenas 2.000 pessoas representem a vontade de 156 milhões de brasileiros?”*
@@ -98,3 +98,9 @@ def render_act1() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+
+@st.dialog("Como funcionam as pesquisas?", width="large")
+def render_uncertainty_modal() -> None:
+    """Abre o guia de amostragem independente da eleição selecionada."""
+    render_act1()

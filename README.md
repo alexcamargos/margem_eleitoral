@@ -136,9 +136,7 @@ margem_eleitoral/
 │   │   └── valid_votes.py       # Algoritmo de conversão para votos válidos
 │   └── cli.py                   # Interface de linha de comando (CLI margem)
 ├── tests/                       # Suíte de testes automatizados (pytest)
-├── app.py                       # Wrapper de execução raiz do Streamlit
-├── get.py                       # Script CLI para raspagem multi-cargo completa
-├── main.py                      # Script de entrada alternativo que executa src.presentation.app.run()
+├── main.py                      # Ponto de entrada unificado (UI Streamlit, Cloud e CLI)
 ├── pyproject.toml               # Configuração do projeto, scripts, dependências e linter ruff
 ├── requirements.txt             # Exportação congelada das dependências de produção
 └── uv.lock                      # Trava determinística de dependências
@@ -167,14 +165,17 @@ Disparo direto via script registrado:
 uv run app
 ```
 
-Ou alternativamente:
+Ou alternativamente pelo ponto de entrada unificado:
 ```bash
-uv run app.py
+uv run python main.py
+# com flags do Streamlit ou ajuda unificada:
+uv run python main.py app --server.port 8502
+uv run python main.py --help
 ```
-*(ou pelos comandos: `uv run python main.py` e `uv run streamlit run src/presentation/app.py`)*
+*(ou pelos comandos: `uv run streamlit run main.py` e `uv run streamlit run src/presentation/app.py`)*
 
 ### 4. Utilização da Interface de Linha de Comando (CLI `margem`)
-O utilitário `margem` permite gerenciar e consultar dados eleitorais diretamente pelo terminal:
+O utilitário `margem` (também acionável via `uv run python main.py <subcomando>`) permite gerenciar e consultar dados eleitorais diretamente pelo terminal:
 
 ```bash
 # Consultar status do ciclo eleitoral e pesquisas catalogadas
@@ -200,9 +201,11 @@ uv run margem process --year 2026 --turno 2
 uv run margem predict --year 2026 --turno 2 --simulations 10000 --tau 14.0
 ```
 
-Para raspagem e sincronização multi-cargo em lote (o script aceita `--cargos` e `--anos` para registro em log e executa `run_full_sync()` para todos os cargos e ciclos configurados):
+Para raspagem e sincronização multi-cargo em lote (o subcomando `collect` aceita `--cargos` e `--anos` para registro em log e executa `run_full_sync()` para todos os cargos e ciclos configurados):
 ```bash
-uv run python get.py --cargos presidente governador senador --anos 2026 2022 2018
+uv run margem collect --cargos presidente governador senador --anos 2026 2022 2018
+# ou via ponto de entrada unificado:
+uv run python main.py collect --cargos presidente governador senador --anos 2026 2022 2018
 ```
 
 ### 5. Execução dos Testes Automatizados e Cobertura
@@ -213,7 +216,7 @@ uv run pytest --cov=src --cov-report=term-missing tests/
 
 ### 6. Verificação de Lint e Estilo de Código
 ```bash
-uv run ruff check src/ tests/
+uv run ruff check main.py src/ tests/
 ```
 
 ---

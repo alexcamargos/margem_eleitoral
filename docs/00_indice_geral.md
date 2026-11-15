@@ -42,7 +42,7 @@ flowchart TD
 ---
 
 ## Links Rápidos para Execução
-* **Executar a aplicação interativa:** `uv run app` *(ou `uv run app.py`)*
-* **Interface de linha de comando (CLI):** `uv run margem --help`
+* **Executar a aplicação interativa:** `uv run app` *(ou `uv run python main.py`)*
+* **Interface de linha de comando (CLI):** `uv run margem --help` *(ou `uv run python main.py --help`)*
 * **Rodar os testes com cobertura:** `uv run pytest --cov=src --cov-report=term-missing tests/`
-* **Verificação de qualidade de código:** `uv run ruff check src/ tests/`
+* **Verificação de qualidade de código:** `uv run ruff check main.py src/ tests/`

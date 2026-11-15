@@ -641,7 +641,7 @@ class WebPollExtractor(BaseElectionDataExtractor):
         return updated_count
 
     def update_processed_parquet(self) -> Path:
-        """Regenera o arquivo Parquet consolidado data/processed/pesquisas_{year}.parquet.
+        """Regenera o arquivo Parquet consolidado data/processed/{year}/presidente/pesquisas_{year}.parquet.
 
         Returns:
             Path: Caminho do arquivo Parquet atualizado.

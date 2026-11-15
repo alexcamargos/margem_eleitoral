@@ -200,9 +200,6 @@ def extract_latest_polls_by_institute(
 
     Returns:
         list[dict[str, Any]]: Lista das últimas pesquisas de cada instituto único.
-
-    Raises:
-        None.
     """
     seen: set[str] = set()
     latest: list[dict[str, Any]] = []

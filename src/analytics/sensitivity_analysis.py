@@ -29,12 +29,6 @@ class SensitivityVariantResult:
         favorito: Nome do candidato favorito na variante ('Lula' ou 'Flávio').
         inverte: Indica se a variante inverte o favorito em relação ao modelo Principal.
         n_pesquisas: Total de pesquisas computadas na variante.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     codigo: str
@@ -65,12 +59,6 @@ class SensitivityReport:
         min_prob_a: Menor probabilidade de vitória projetada para o candidato A.
         max_prob_a: Maior probabilidade de vitória projetada para o candidato A.
         resumo_veredito: Frase executiva resumindo a robustez do modelo.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     variantes: list[SensitivityVariantResult]
@@ -152,9 +140,6 @@ def _load_feed_data(feed_path: Path | None = None) -> dict[str, Any]:
 
     Returns:
         dict[str, Any]: Conteúdo do feed em dicionário ou dicionário vazio se inexistente.
-
-    Raises:
-        None.
     """
     if feed_path is None:
         repo_root = Path(__file__).resolve().parent.parent.parent
@@ -190,9 +175,6 @@ def parse_sensitivity_variants_from_feed(
 
     Returns:
         list[SensitivityVariantResult]: Lista das 13 variantes tipadas e validadas.
-
-    Raises:
-        None.
     """
     raw_list = feed_data.get("sensibilidade", [])
     if not isinstance(raw_list, list) or not raw_list:
@@ -320,9 +302,6 @@ def compute_fallback_sensitivity_variants(
 
     Returns:
         list[SensitivityVariantResult]: Conjunto completo das 13 variantes.
-
-    Raises:
-        None.
     """
     total_polls = len(polls) if polls else 30
 
@@ -489,9 +468,6 @@ def get_sensitivity_report(
 
     Returns:
         SensitivityReport: Relatório completo formatado para visualização no Ato 7.
-
-    Raises:
-        None.
     """
     feed_data = _load_feed_data(feed_path=feed_path)
     variants = parse_sensitivity_variants_from_feed(

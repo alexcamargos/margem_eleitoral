@@ -14,14 +14,8 @@ from src.transformations.schemas import PesquisaEleitoralSchema
 def _build_mock_feed_data() -> dict[str, Any]:
     """Cria uma fixture em memória simulando um payload de feed de pesquisas abertas.
 
-    Args:
-        None.
-
     Returns:
         dict[str, Any]: Dicionário representativo com casos verificados e não verificados.
-
-    Raises:
-        None.
     """
     return {
         "versao_schema": 1,
@@ -126,12 +120,6 @@ def test_web_poll_extractor_fetch_feed_payload_mocked(
     Args:
         mocker: Fixture do pytest-mock para interceptação de chamadas de rede.
         tmp_path: Diretório temporário fornecido pelo pytest.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_data = _build_mock_feed_data()
     mock_response = mocker.MagicMock(spec=httpx.Response)
@@ -151,17 +139,7 @@ def test_web_poll_extractor_fetch_feed_payload_mocked(
 
 
 def test_web_poll_extractor_filters_unverified() -> None:
-    """Valida o descarte rigoroso de levantamentos com verificado=False ou elegivel=False.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida o descarte rigoroso de levantamentos com verificado=False ou elegivel=False."""
     mock_data = _build_mock_feed_data()
     extractor = WebPollExtractor(year=2026)
     polls_2t = extractor.extract_and_transform(
@@ -188,17 +166,7 @@ def test_web_poll_extractor_filters_unverified() -> None:
 
 
 def test_web_poll_extractor_cross_validation_with_census() -> None:
-    """Verifica a auditoria cruzada contra o censo oficial de registros do TSE.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica a auditoria cruzada contra o censo oficial de registros do TSE."""
     mock_data = _build_mock_feed_data()
     extractor = WebPollExtractor(year=2026)
     polls = extractor.extract_and_transform(feed_data=mock_data, only_verified=True)
@@ -216,12 +184,6 @@ def test_web_poll_extractor_update_published_polls_csv(tmp_path: Path) -> None:
 
     Args:
         tmp_path: Diretório temporário fornecido pelo pytest.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_data = _build_mock_feed_data()
     extractor = WebPollExtractor(year=2026, raw_base_dir=tmp_path)
@@ -253,12 +215,6 @@ def test_web_poll_extractor_network_error_without_cache(
     Args:
         mocker: Fixture do pytest-mock.
         tmp_path: Diretório temporário fornecido pelo pytest.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mocker.patch(
         "httpx.Client.get",
@@ -273,17 +229,7 @@ def test_web_poll_extractor_network_error_without_cache(
 
 
 def test_web_poll_extractor_first_round_history() -> None:
-    """Valida a extração e conversão de pesquisas históricas do 1º Turno desde julho.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a extração e conversão de pesquisas históricas do 1º Turno desde julho."""
     mock_data = _build_mock_feed_data()
     extractor = WebPollExtractor(year=2026)
     pt_polls = extractor.extract_and_transform_first_round(feed_data=mock_data)

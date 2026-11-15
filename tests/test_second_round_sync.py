@@ -8,17 +8,7 @@ from src.transformations.schemas import PesquisaEleitoralSchema
 
 
 def test_sync_official_second_round_polls_structure() -> None:
-    """Valida a estrutura e conformidade dos dados de 2º Turno sincronizados do TSE.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a estrutura e conformidade dos dados de 2º Turno sincronizados do TSE."""
     collector = PesqEleCollector(year=2026)
     polls = collector.sync_official_second_round_polls(force_download=False)
 
@@ -40,17 +30,7 @@ def test_sync_official_second_round_polls_structure() -> None:
 
 
 def test_sync_second_round_polls_invalid_year() -> None:
-    """Verifica se anos incompatíveis levantam ValueError na sincronização do 2º Turno.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica se anos incompatíveis levantam ValueError na sincronização do 2º Turno."""
     collector = PesqEleCollector(year=2022)
     try:
         collector.sync_official_second_round_polls()
@@ -64,12 +44,6 @@ def test_sync_second_round_polls_network_fallback(mocker: MockerFixture) -> None
 
     Args:
         mocker: Fixture do pytest-mock para interceptação de chamadas externas.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mocker.patch(
         "src.ingestion.pesqele_collector.PesqEleCollector.download_official_tse_pesqele_data",
@@ -86,17 +60,7 @@ def test_sync_second_round_polls_network_fallback(mocker: MockerFixture) -> None
 
 
 def test_sync_second_round_polls_persistence() -> None:
-    """Valida a persistência em disco do arquivo Parquet e leitura do dataset completo.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a persistência em disco do arquivo Parquet e leitura do dataset completo."""
     from pathlib import Path
 
     import polars as pl

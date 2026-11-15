@@ -182,10 +182,26 @@ def test_save_polls_to_csv_and_parquet(tmp_path: Path) -> None:
         polls=[sample_poll], year=2026, cargo="PRESIDENTE"
     )
 
+    assert csv_path == raw_dir / "2026" / "presidente" / "pesquisas_publicadas_2026.csv"
+    assert parquet_path == proc_dir / "2026" / "presidente" / "pesquisas_2026.parquet"
     assert csv_path.exists()
     assert parquet_path.exists()
-    assert "pesquisas_publicadas_2026.csv" in str(csv_path)
-    assert "pesquisas_2026.parquet" in str(parquet_path)
+
+    for cargo, folder, csv_name, parquet_name in (
+        (
+            "GOVERNADOR",
+            "governador",
+            "pesquisas_governadores_2026.csv",
+            "pesquisas_governador_2026.parquet",
+        ),
+        ("SENADOR", "senador", "pesquisas_senado_2026.csv", "pesquisas_senado_2026.parquet"),
+    ):
+        csv_path, parquet_path = collector.save_polls_to_csv_and_parquet(
+            polls=[sample_poll], year=2026, cargo=cargo
+        )
+        assert csv_path == raw_dir / "2026" / folder / csv_name
+        assert parquet_path == proc_dir / "2026" / folder / parquet_name
+        assert csv_path.exists() and parquet_path.exists()
 
 
 def test_collect_presidente_2026_mocked(mocker: MockerFixture, tmp_path: Path) -> None:

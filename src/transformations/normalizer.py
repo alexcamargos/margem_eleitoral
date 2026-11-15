@@ -56,9 +56,6 @@ class TaxonomyNormalizer:
 
         Returns:
             str: Texto com caracteres acentuados convertidos para ASCII base.
-
-        Raises:
-            None.
         """
         import unicodedata
 
@@ -74,9 +71,6 @@ class TaxonomyNormalizer:
 
         Returns:
             str: Nome canônico padronizado.
-
-        Raises:
-            None.
         """
         cleaned = self._strip_accents(name.strip().upper())
         # Mapeia chaves também sem acento
@@ -100,9 +94,6 @@ class TaxonomyNormalizer:
 
         Returns:
             str: Nome fantasia canônico padronizado.
-
-        Raises:
-            None.
         """
         cleaned = name.strip().upper()
         if cleaned in self.institutes_map:

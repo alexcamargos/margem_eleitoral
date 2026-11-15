@@ -53,9 +53,6 @@ class ElectoralGatekeeper:
             candidates_with_votes: Lista ou dicionário contendo os candidatos com votos apurados.
             poll_id: Identificador opcional do registro no TSE para rastreabilidade.
 
-        Returns:
-            None.
-
         Raises:
             SecondRoundCandidateCountError: Se o turno for 2 e a contagem de candidatos ativos for diferente de 2.
         """
@@ -100,9 +97,6 @@ class ElectoralGatekeeper:
             min_sum: Limite inferior aceitável em percentual (padrão: 85.0%).
             max_sum: Limite superior aceitável em percentual (padrão: 103.0%).
 
-        Returns:
-            None.
-
         Raises:
             PollSumMismatchError: Se a soma estiver fora do intervalo de tolerância estocástica.
         """
@@ -143,9 +137,6 @@ class ElectoralGatekeeper:
             indecisos: Percentual de indecisos.
             poll_id: Identificador do registro TSE.
 
-        Returns:
-            None.
-
         Raises:
             GatekeeperViolationError: Se qualquer regra de integridade for violada.
         """
@@ -171,9 +162,6 @@ class ElectoralGatekeeper:
 
         Returns:
             list[str]: Lista ordenada com os candidatos válidos (estritamente 2 se turno == 2).
-
-        Raises:
-            None.
         """
         if turno != 2 or len(candidates) <= 2:
             return sorted(candidates)

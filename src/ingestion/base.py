@@ -79,9 +79,6 @@ class BaseElectionDataExtractor(ABC):
     def extract_and_transform(self) -> Any:
         """Executa a extração, transformação e validação dos dados eleitorais.
 
-        Args:
-            None.
-
         Returns:
             Any: Objeto ou lista de objetos estruturados e validados.
 

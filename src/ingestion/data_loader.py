@@ -64,9 +64,6 @@ def get_available_states_for_cargo(year: int = 2026, cargo: str = "GOVERNADOR") 
 
     Returns:
         list[str]: Lista ordenada com as siglas de 2 letras das UFs disponíveis.
-
-    Raises:
-        None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent
     processed_dir = repo_root / "data" / "processed" / str(year)
@@ -96,9 +93,6 @@ def get_available_states_for_cargo(year: int = 2026, cargo: str = "GOVERNADOR") 
 
 def load_election_settings() -> dict:
     """Carrega as configurações eleitorais e calendários do arquivo settings.yaml.
-
-    Args:
-        None.
 
     Returns:
         dict: Dicionário de configurações parseado.
@@ -362,9 +356,6 @@ def get_tse_registration_census(year: int = 2026) -> pl.DataFrame:
 
     Returns:
         pl.DataFrame: DataFrame contendo todos os registros presidenciais no TSE.
-
-    Raises:
-        None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent
     parquet_path = (
@@ -390,9 +381,6 @@ def get_second_round_sync_summary(year: int = 2026) -> dict[str, Any]:
         dict[str, Any]: Dicionário contendo total de pesquisas sincronizadas,
             quantidade de pesquisas de véspera, lista de institutos participantes
             e data mais recente de fim de campo.
-
-    Raises:
-        None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent
     parquet_path = (

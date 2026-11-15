@@ -4,11 +4,18 @@ Ponto de entrada Streamlit com suporte a navegação por Atos, visualização an
 no padrão dark mode da referência (Plano Político), e atualização contínua para múltiplos ciclos eleitorais.
 """
 
+import csv
+import json
+import logging
 import sys
+from datetime import datetime
+from html import escape
 from pathlib import Path
 
+import httpx
 import polars as pl
 import streamlit as st
+import yaml
 from streamlit.web import cli as stcli
 
 from src.ingestion.data_loader import (
@@ -28,6 +35,71 @@ from src.presentation.story_acts.act4_eve_clash import render_act4
 from src.presentation.story_acts.act5_error_anatomy import render_act5
 from src.presentation.story_acts.act6_scientific_verdict import render_act6
 from src.presentation.story_acts.act7_predictive_forecast import render_act7
+from src.transformations.schemas import PesquisaEleitoralSchema, ResultadoOficialTSESchema
+
+logger = logging.getLogger(__name__)
+
+_DATASET_LOAD_ERRORS: tuple[type[Exception], ...] = (
+    OSError,
+    ValueError,
+    KeyError,
+    TypeError,
+    csv.Error,
+    httpx.HTTPError,
+    pl.exceptions.PolarsError,
+    yaml.YAMLError,
+)
+
+
+def _load_dataset_safely(
+    *,
+    year: int,
+    turno: int,
+    cargo: str,
+    uf: str | None,
+    include_subnational: bool = False,
+    notify_ui: bool = False,
+) -> tuple[
+    ResultadoOficialTSESchema | None,
+    list[PesquisaEleitoralSchema],
+    list[PesquisaEleitoralSchema],
+]:
+    """Carrega o conjunto de dados eleitorais tratando falhas esperadas de I/O, rede e esquema.
+
+    Args:
+        year: Ano eleitoral analisado.
+        turno: Turno da eleição (1 ou 2).
+        cargo: Cargo selecionado na interface.
+        uf: Sigla da UF selecionada ou None para recorte nacional.
+        include_subnational: Se True, inclui pesquisas subnacionais na consulta.
+        notify_ui: Se True, exibe aviso na interface Streamlit em caso de falha.
+
+    Returns:
+        tuple[ResultadoOficialTSESchema | None, list[PesquisaEleitoralSchema], list[PesquisaEleitoralSchema]]:
+            Tupla (resultado_oficial, pesquisas_vespera, todas_pesquisas) ou retorno vazio seguro.
+    """
+    try:
+        return get_election_dataset(
+            year=year,
+            turno=turno,
+            include_subnational=include_subnational,
+            cargo=cargo,
+            uf=uf,
+        )
+    except _DATASET_LOAD_ERRORS as exc:
+        logger.exception(
+            "Falha ao carregar dataset (ano=%s, turno=%s, cargo=%s, uf=%s)",
+            year,
+            turno,
+            cargo,
+            uf,
+        )
+        if notify_ui:
+            st.warning(
+                f"Não foi possível carregar os dados para {cargo} ({year}, {turno}º Turno): "
+                f"{type(exc).__name__}: {exc}"
+            )
+        return None, [], []
 
 
 def init_session_state() -> None:
@@ -373,15 +445,13 @@ def main() -> None:
     turno_label = "1º Turno" if turno_num == 1 else "2º Turno"
 
     # Carrega resultado oficial e pesquisas do turno selecionado via data_loader
-    try:
-        tse_result, eve_polls, all_polls = get_election_dataset(
-            year=ano_eleicao,
-            turno=turno_num,
-            cargo=cargo_selecionado,
-            uf=uf_selecionada,
-        )
-    except Exception:
-        tse_result, eve_polls, all_polls = None, [], []
+    tse_result, eve_polls, all_polls = _load_dataset_safely(
+        year=ano_eleicao,
+        turno=turno_num,
+        cargo=cargo_selecionado,
+        uf=uf_selecionada,
+        notify_ui=True,
+    )
 
     nome_estado = (
         BRAZILIAN_STATES.get(uf_selecionada, uf_selecionada)
@@ -459,11 +529,24 @@ def main() -> None:
         votos_str = " | ".join(
             [f"<b>{k}:</b> {v:.2f}%" for k, v in tse_result.resultado_nominal.items()]
         )
+        sections = tse_result.secoes_totalizadas_pct
+        sections_text = f"{sections:.2f}%" if sections is not None else "não informadas"
         status_line = (
-            f"<b>Votos apurados:</b> 100% &nbsp;&nbsp;|&nbsp;&nbsp; {votos_str}<br>"
+            f"<b>Seções totalizadas:</b> {sections_text} &nbsp;&nbsp;|&nbsp;&nbsp; {votos_str}<br>"
             f"<span style='color: #64748B;'>Disputa com totalização oficial consolidada pelo TSE. "
             f"Total de votos válidos contabilizados oficialmente: {tse_result.total_votos_validos:,}.</span>"
         )
+        if tse_result.fonte_url:
+            url = escape(tse_result.fonte_url, quote=True)
+            generated = escape(tse_result.fonte_gerada_em or "não informada")
+            collected = escape(tse_result.coletado_em or "não informada")
+            status_line += (
+                f"<br><a href='{url}' target='_blank' rel='noopener noreferrer'>Fonte: TSE</a>"
+                f" | Gerado pela fonte: {generated} | Coletado: {collected}"
+                " | Dados carregados de cópia local."
+            )
+        else:
+            status_line += "<br>Fonte e data de coleta não registradas nesta cópia histórica."
     elif ano_eleicao < 2026:
         election_dt = get_election_date(year=ano_eleicao, turno=turno_num)
         dt_fmt = election_dt.strftime("%d/%m/%Y")
@@ -477,10 +560,9 @@ def main() -> None:
         election_dt = get_election_date(year=ano_eleicao, turno=turno_num)
         dt_fmt = election_dt.strftime("%d/%m/%Y")
         status_line = (
-            "<span style='color: #38BDF8; font-weight: 600;'>🟡 Campanha em Andamento</span> &nbsp;|&nbsp; "
+            "<span style='color: #38BDF8; font-weight: 600;'>Resultado concluído indisponível ou não confirmado</span> &nbsp;|&nbsp; "
             f"<b>Votação Oficial:</b> {dt_fmt}<br>"
-            "<span style='color: #94A3B8;'>Apuração oficial aguardando abertura das urnas. "
-            "Exibindo modo de <b>Projeção Contínua (Nowcasting)</b> baseado nas pesquisas registradas.</span>"
+            "<span style='color: #94A3B8;'>Consulte a fonte oficial para conhecer a situação da apuração.</span>"
         )
 
     census_df = get_tse_registration_census(ano_eleicao)
@@ -515,6 +597,27 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
+    if ano_eleicao == 2026 and cargo_selecionado == "Presidente da República":
+        feed = (
+            Path(__file__).resolve().parents[2]
+            / "data/raw/2026/presidente/feed_pesquisas_publicadas_2026.json"
+        )
+        try:
+            metadata = json.loads(feed.read_text(encoding="utf-8"))
+            updated = datetime.fromisoformat(metadata["atualizado_em"])
+            if updated.utcoffset() is None:
+                raise ValueError("Data sem fuso horário")
+            updated_text = updated.strftime("%d/%m/%Y às %H:%M %z")
+        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+            updated_text = "data não disponível"
+        st.caption(
+            f"Feed histórico de pesquisas: última atualização informada em {updated_text}. "
+            "Esta data é do feed e não comprova atualização automática nem atualização da base exibida."
+        )
+        st.warning(
+            "A conferência independente das pesquisas e dos percentuais nas publicações originais ainda não está concluída. O registro no PesqEle não valida os resultados divulgados."
+        )
+
     has_polls = len(all_polls) > 0
 
     if not has_polls:
@@ -529,7 +632,7 @@ def main() -> None:
             st.info(
                 f"No momento, ainda não dispomos de pesquisas eleitorais registradas ou agregadas para "
                 f"{cargo_display} no ciclo de {ano_eleicao} ({turno_label}). "
-                f"Novas pesquisas registradas no TSE são processadas e incorporadas de forma contínua."
+                f"Consulte as fontes indicadas para verificar pesquisas disponíveis."
             )
         st.markdown(
             f"""
@@ -555,28 +658,23 @@ def main() -> None:
 
     if has_polls:
         # Carrega dados multi-escopo e calibração de 1º turno para o Storytelling e Modelo Preditivo
-        try:
-            _, _, multiscope_polls = get_election_dataset(
+        _, _, multiscope_polls = _load_dataset_safely(
+            year=ano_eleicao,
+            turno=turno_num,
+            include_subnational=True,
+            cargo=cargo_selecionado,
+            uf=uf_selecionada,
+        )
+
+        if turno_num == 2:
+            t1_tse_res, _, t1_polls_loaded = _load_dataset_safely(
                 year=ano_eleicao,
-                turno=turno_num,
+                turno=1,
                 include_subnational=True,
                 cargo=cargo_selecionado,
                 uf=uf_selecionada,
             )
-        except Exception:
-            multiscope_polls = []
-
-        if turno_num == 2:
-            try:
-                t1_tse_res, _, t1_polls_all = get_election_dataset(
-                    year=ano_eleicao,
-                    turno=1,
-                    include_subnational=True,
-                    cargo=cargo_selecionado,
-                    uf=uf_selecionada,
-                )
-            except Exception:
-                t1_tse_res, t1_polls_all = None, None
+            t1_polls_all = t1_polls_loaded or None
             t1_dt = get_election_date(year=ano_eleicao, turno=1)
 
         # Hero Executive Storytelling Cards (Síntese Imediata: Agregação & Modelo Preditivo)

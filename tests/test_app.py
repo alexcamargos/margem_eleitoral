@@ -1,9 +1,18 @@
 """Testes unitários para o módulo principal da aplicação Streamlit e o entrypoint main.py."""
 
+import logging
+
+import polars as pl
 import pytest
 from pytest_mock import MockerFixture
 
-from src.presentation.app import apply_custom_css, init_session_state, main, run
+from src.presentation.app import (
+    _load_dataset_safely,
+    apply_custom_css,
+    init_session_state,
+    main,
+    run,
+)
 
 
 def test_init_session_state(mocker: MockerFixture) -> None:
@@ -291,3 +300,45 @@ def test_uncertainty_guide_opens_from_sidebar(mocker: MockerFixture) -> None:
     assert len(labels) == 6
     assert "Agregador Dinâmico (Ato 1)" in labels[0]
     assert all("Incerteza" not in label for label in labels)
+
+
+def test_load_dataset_safely_handles_expected_error_with_log_and_warning(
+    mocker: MockerFixture, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Verifica tratamento explícito, log e aviso na UI quando ocorre falha esperada de dados."""
+    mocker.patch(
+        "src.presentation.app.get_election_dataset",
+        side_effect=pl.exceptions.ComputeError("parquet corrompido"),
+    )
+    mock_warning = mocker.patch("streamlit.warning")
+
+    with caplog.at_level(logging.ERROR, logger="src.presentation.app"):
+        tse_res, eve_polls, all_polls = _load_dataset_safely(
+            year=2026,
+            turno=1,
+            cargo="Presidente da República",
+            uf=None,
+            notify_ui=True,
+        )
+
+    assert (tse_res, eve_polls, all_polls) == (None, [], [])
+    assert "Falha ao carregar dataset" in caplog.text
+    mock_warning.assert_called_once()
+    assert "ComputeError" in mock_warning.call_args[0][0]
+
+
+def test_load_dataset_safely_propagates_unexpected_error(mocker: MockerFixture) -> None:
+    """Garante que erros não esperados de programação não sejam silenciados na camada UI."""
+    mocker.patch(
+        "src.presentation.app.get_election_dataset",
+        side_effect=RuntimeError("erro inesperado de aplicação"),
+    )
+
+    with pytest.raises(RuntimeError, match="erro inesperado de aplicação"):
+        _load_dataset_safely(
+            year=2026,
+            turno=1,
+            cargo="Presidente da República",
+            uf=None,
+            notify_ui=True,
+        )

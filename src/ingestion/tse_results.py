@@ -1,7 +1,7 @@
 """Extrator e gerenciador dos resultados oficiais de totalização do TSE.
 
 Processa a apuração oficial do TSE consumindo diretamente os endpoints da API oficial
-de divulgação de resultados (resultados.tse.jus.br) e persistindo snapshots brutos em data/raw/{year}.
+de divulgação de resultados (resultados.tse.jus.br) e persistindo snapshots brutos em data/raw/{year}/presidente.
 """
 
 import json
@@ -47,7 +47,7 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
         """Consome a API oficial de resultados do TSE para o ano e turno configurados.
 
         Baixa o arquivo JSON oficial de totalização (br-c0001-e006257-u.json ou br-c0001-e006258-u.json),
-        salva o snapshot bruto em data/raw/2026/ e extrai os percentuais e votos oficiais.
+        salva o snapshot bruto em data/raw/2026/presidente/ e extrai os percentuais e votos oficiais.
 
         Args:
             None.
@@ -133,7 +133,7 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
             apuracao_concluida=True,
         )
 
-        # Salva o arquivo de apuração normalizado em data/raw/2026/resultado_tse_2026_t{turno}.json
+        # Salva o arquivo de apuração normalizado em data/raw/2026/presidente/resultado_tse_2026_t{turno}.json
         local_target = self.raw_dir / f"resultado_tse_{self.year}_t{self.turno}.json"
         local_target.write_text(result_obj.model_dump_json(indent=2), encoding="utf-8")
 
@@ -181,7 +181,7 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
                 )
             raise FileNotFoundError(
                 f"Arquivo de apuração oficial não encontrado em: {raw_file}. "
-                f"Certifique-se de que o snapshot bruto correspondente exista em data/raw/{self.year}/."
+                f"Certifique-se de que o snapshot bruto correspondente exista em data/raw/{self.year}/presidente/."
             )
 
         with open(raw_file, encoding="utf-8") as f:
@@ -193,7 +193,7 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
         """Exporta o resultado oficial processado para arquivo JSON padronizado.
 
         Args:
-            dest_path: Caminho de destino opcional. Se None, utiliza data/processed/resultado_oficial_{year}_t{turno}.json.
+            dest_path: Caminho de destino opcional. Se None, utiliza data/processed/{year}/presidente/resultado_oficial_{year}_t{turno}.json.
 
         Returns:
             Path: Caminho do arquivo gravado.
@@ -206,7 +206,7 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
             return None
         if dest_path is None:
             repo_root = Path(__file__).resolve().parent.parent.parent
-            processed_dir = repo_root / "data" / "processed"
+            processed_dir = repo_root / "data" / "processed" / str(self.year) / "presidente"
             processed_dir.mkdir(parents=True, exist_ok=True)
             dest_path = processed_dir / f"resultado_oficial_{self.year}_t{self.turno}.json"
 

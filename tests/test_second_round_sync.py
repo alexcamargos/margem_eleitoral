@@ -102,7 +102,9 @@ def test_sync_second_round_polls_persistence() -> None:
     import polars as pl
 
     repo_root = Path(__file__).resolve().parent.parent
-    parquet_path = repo_root / "data" / "processed" / "pesquisas_2026.parquet"
+    parquet_path = (
+        repo_root / "data" / "processed" / "2026" / "presidente" / "pesquisas_2026.parquet"
+    )
 
     collector = PesqEleCollector(year=2026)
     collector.sync_official_second_round_polls(force_download=False)

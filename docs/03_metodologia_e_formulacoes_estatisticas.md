@@ -18,11 +18,11 @@ O percentual recalculado de votos válidos para o candidato $i$, denotado por $\
 
 $$\hat{p}_{v,i} = \frac{\hat{p}_i}{1 - \frac{\hat{p}_{\text{branco\_nulo}} + \hat{p}_{\text{indeciso}}}{100}}$$
 
-Para assegurar o fechamento exato em $100{,}0\%$ em face de erros de truncamento ou arredondamento numérico na divulgação dos institutos, o vetor é submetido a uma renormalização vetorial estocástica em `src/transformations/valid_votes.py`:
+O vetor é submetido a uma normalização dos candidatos informados em `src/transformations/valid_votes.py`:
 
 $$\hat{p}_{v,i}^{\text{norm}} = 100 \times \frac{\hat{p}_{v,i}}{\sum_{j=1}^{C} \hat{p}_{v,j}}$$
 
-onde $C$ é o número total de candidatos listados na pesquisa.
+onde $C$ é o número de candidatos informados. Após as duas etapas o resultado equivale a $100\hat p_i/\sum_j\hat p_j$: os termos de brancos/nulos e indecisos cancelam na normalização. Cada valor é arredondado a duas casas e a soma pode diferir ligeiramente de 100%. Candidatos ausentes podem distorcer a comparação.
 
 ### 1.3 Condições de Fronteira e Invariantes
 O algoritmo impõe as seguintes restrições:
@@ -43,7 +43,7 @@ $$SE_{\text{AAS}} = \sqrt{\frac{p(1 - p)}{n}}$$
 No contexto de pesquisas eleitorais brasileiras, a AAS é inviável por razões de custo, dispersão geográfica e ausência de cadastro telefônico universal. Os institutos utilizam amostragem probabilística estratificada por múltiplos estágios com seleção sistemática de conglomerados (municípios e setores censitários) e cotas sociodemográficas (gênero, idade, escolaridade e renda).
 
 ### 2.2 Formulação do Efeito de Delineamento (Kish, 1965)
-A existência de correlação intra-conglomerado ($\rho > 0$) implica que indivíduos residentes na mesma localidade ou pertencentes à mesma cota apresentam maior homogeneidade política entre si do que indivíduos selecionados aleatoriamente pelo país.
+A correlação intraclasse positiva pode aumentar a variância em desenhos conglomerados. A expressão seguinte é uma aproximação para conglomerados de tamanho igual, não uma fórmula universal para todos os desenhos.
 
 Para corrigir a subestimação da variância, aplica-se o fator de correção de efeito de delineamento ($deff$ — *Design Effect*), conceituado por Leslie Kish (1965):
 
@@ -52,7 +52,7 @@ $$deff = \frac{\text{Var}_{\text{Complexa}}(\hat{p})}{\text{Var}_{\text{AAS}}(\h
 onde $m$ é o tamanho médio do conglomerado e $\rho$ é a taxa de correlação intraclasse.
 
 ### 2.3 Variância Ajustada e Erro Padrão
-Para as pesquisas eleitorais brasileiras de amplitude nacional, a literatura empírica fixa $deff \in [1{,}2; 1{,}5]$, com valor modal de calibração em **$deff = 1{,}35$**.
+As funções de intervalo usam $deff=1{,}3$ por padrão; o schema aceita entre 1 e 3 e a simulação da tela de auditoria usa 1,35. Esses valores são hipóteses do cálculo, não estimativas obtidas do desenho de cada pesquisa.
 
 A variância e o erro padrão corrigidos implementados em `src/analytics/metrics.py` são dados por:
 
@@ -67,9 +67,9 @@ $$IC_{95\%} = \left[ \max\left(0{,}0; \; \hat{p} - 1{,}96 \times SE(\hat{p})\rig
 
 ---
 
-## 3. Métricas Padronizadas de Acurácia (WAPOR / AAPOR)
+## 3. Métricas de acurácia e viés
 
-Para avaliar o desempenho e o viés das pesquisas frente aos resultados oficiais das urnas ($P$), o projeto implementa as métricas internacionais da *World Association for Public Opinion Research* (WAPOR) e da *American Association for Public Opinion Research* (AAPOR).
+Para avaliar pesquisas frente aos resultados oficiais ($P$), o projeto implementa medidas identificadas como Mosteller $M_3$ e $M_5$ e a métrica $A$ de Martin, Traugott e Mockabee. As orientações da WAPOR e da AAPOR são referências para a transparência e interpretação das pesquisas; a atribuição das medidas remete às obras citadas.
 
 ### 3.1 Métrica Mosteller 3 ($M_3$)
 Formulada no relatório clássico do *Social Science Research Council* sobre a eleição norte-americana de 1948 (Mosteller et al., 1949), a métrica $M_3$ mede o erro absoluto simples da estimativa do candidato líder:
@@ -84,7 +84,7 @@ $$M_5 = |(\hat{p}_1 - \hat{p}_2) - (P_1 - P_2)|$$
 O $M_5$ é especialmente sensível em eleições polarizadas, pois captura se o instituto errou a distância competitiva entre os concorrentes principais.
 
 ### 3.3 Log-Odds Ratio de Viés Direcional (Métrica A)
-Proposta por Martin, Traugott e Mockabee (2005) e adotada pela AAPOR, a métrica $A$ afasta os limites artificiais de escalas percentuais e mede a assimetria na razão de chances (*odds ratio*):
+Proposta por Martin, Traugott e Mockabee (2005), a métrica $A$ afasta os limites artificiais de escalas percentuais e mede a assimetria na razão de chances (*odds ratio*):
 
 $$A = \ln \left( \frac{\hat{p}_1 / \hat{p}_2}{P_1 / P_2} \right) = \ln \left( \frac{\hat{p}_1}{\hat{p}_2} \right) - \ln \left( \frac{P_1}{P_2} \right)$$
 
@@ -128,10 +128,10 @@ $$g = \begin{cases} 1{,}0 & \text{se } P_1 < 50\% \\ \exp\left( -\frac{P_1 - 50}
 $$w_{2\to 3} = g \times \exp\left( -\frac{\max(0, P_2 - P_3)}{15} \right)$$
 $$D = \frac{w_{1\to 2} |e_{1\to 2}| + w_{2\to 3} |e_{2\to 3}|}{\max(10^{-6}, w_{1\to 2} + w_{2\to 3})}$$
 
-Se não houver terceiro colocado (ex.: 2º Turno), $D = |e_{1\to 2}|$.
+Se não houver terceiro colocado (ex.: 2º turno), $D = |e_{1\to 2}|$. Os componentes F e X continuam no cálculo, portanto o EP completo não é necessariamente igual a D.
 
 ### 4.2 Componente F: Eleitorado Fora do Lugar (Distância de Variação Total $L_1$)
-Mede a proporção exata de eleitores que teriam de mudar de voto para a pesquisa espelhar perfeitamente o resultado oficial da urna. Baseia-se no Índice de Dissimilaridade de Duncan (Duncan & Duncan, 1955) e na Distância de Variação Total da teoria da probabilidade:
+Mede uma distância entre distribuições; não observa mudanças de voto individuais. Baseia-se no Índice de Dissimilaridade de Duncan (Duncan & Duncan, 1955) e na Distância de Variação Total da teoria da probabilidade:
 
 $$F = \frac{1}{2} \left[ \sum_{c \in \mathcal{C}} |\hat{p}_c - P_c| + \left| \left(100 - \sum_{c} \hat{p}_c\right) - \left(100 - \sum_{c} P_c\right) \right| \right]$$
 
@@ -164,12 +164,12 @@ $$X = X_{\text{lead}} + X_{\text{round2}} + X_{50}$$
 
 ## 5. Simulação de Monte Carlo sob a Hipótese Nula (H0)
 
-Para definir objetivamente se o Erro Ponderado de uma pesquisa decorre do ruído estatístico natural ou de deficiências de campo, a aplicação executa em tempo real o algoritmo `simulate_stochastic_poll_thresholds`:
+Para comparar o Erro Ponderado com uma referência de ruído amostral simulado, a aplicação executa em tempo real o algoritmo `simulate_stochastic_poll_thresholds`:
 
 ### 5.1 Algoritmo da Distribuição Nula Estocástica
 1. **Definição da População Teórica:** O vetor de proporções da apuração oficial $\mathbf{p}_{\text{oficial}} = (P_1, P_2, \dots, P_C) / 100$ define a probabilidade de sucesso de uma distribuição multinomial.
 2. **Tamanho Efetivo de Amostra:** Ajusta-se a amostra mediana pelo efeito de delineamento:
-   $$n_{\text{eff}} = \left\lfloor \frac{n}{deff} \right\rfloor$$
+   $$n_{\text{eff}} = \max(100, \operatorname{round}(n/deff))$$
 3. **Sorteios Multinomiais Sintéticos:** Geram-se $M = 10{.}000$ amostras independentes sob $H_0$ (puro sorteio amostral):
    $$\mathbf{K}^{(m)} \sim \text{Multinomial}(n_{\text{eff}}, \mathbf{p}_{\text{oficial}}), \quad m = 1, \dots, M$$
    $$\hat{\mathbf{p}}^{(m)} = 100 \times \frac{\mathbf{K}^{(m)}}{n_{\text{eff}}}$$
@@ -180,7 +180,7 @@ Da distribuição ordenada dos $10{.}000$ valores simulados de $EP^{(m)}$, extra
 * **Percentil 25 ($P_{25}$):** Limiar superior da faixa **"Abaixo do Típico"** (pesquisas com precisão acima da média amostral);
 * **Mediana ($P_{50}$ ou $A_{50}$):** Mediana do erro puramente estocástico;
 * **Percentil 75 ($P_{75}$):** Limiar superior da faixa **"Erro Típico"**;
-* **Percentil 90 ($P_{90}$):** **Faixa do Acaso**. Em $9$ de cada $10$ pesquisas perfeitas sorteadas sob pura aleatoriedade, o Erro Ponderado situa-se abaixo desse valor. Pesquisas cujo erro observado está abaixo de $P_{90}$ encontram-se rigorosamente dentro da margem de plausibilidade estocástica.
+* **Percentil 90 ($P_{90}$):** **Faixa do Acaso**. Em $9$ de cada $10$ pesquisas perfeitas sorteadas sob pura aleatoriedade, o Erro Ponderado situa-se abaixo desse valor. O limite depende das hipóteses da simulação e não identifica a causa de um desvio.
 
 ---
 
@@ -200,7 +200,7 @@ O peso total da pesquisa $i$ no instante $t$ é:
 
 $$W_i(t) = w_{\text{tempo}}(t) \times w_{\text{qualidade}}(i) \times \sqrt{n_i}$$
 
-Os pesos de qualidade $w_{\text{qualidade}}$ são calibrados conforme o histórico de cobertura:
+Os pesos fixos por modalidade $w_{\text{qualidade}}$ definidos no código são:
 * Presencial Domiciliar: $1{,}10$
 * Online: $1{,}05$
 * Telefônica CATI: $1{,}00$
@@ -213,7 +213,7 @@ Para cada dia $t$, a intenção latente média do candidato $c$ é:
 $$\hat{\mu}_c(t) = \frac{\sum_{i=1}^{K} W_i(t) \hat{p}_{v,i,c}}{\sum_{i=1}^{K} W_i(t)}$$
 
 ### 6.4 Envelopes de Credibilidade (80% e 95%)
-A incerteza do agregador combina dois componentes ortogonais:
+A incerteza do agregador combina dois termos:
 1. **Variância entre pesquisas ($\text{Var}_{\text{between}}$):** Dispersão empírica observada entre as estimativas de diferentes institutos contemporâneos:
    $$\text{Var}_{\text{between}}(t) = \sum_{i=1}^{K} \frac{W_i(t)}{\sum_j W_j(t)} \left( \hat{p}_{v,i,c} - \hat{\mu}_c(t) \right)^2$$
 2. **Variância amostral efetiva ($\text{Var}_{\text{sampling}}$):** Amostra efetiva acumulada pelo conjunto de pesquisas:
@@ -237,8 +237,8 @@ Para testar formalmente se as discrepâncias de estimativas são provocadas pela
 $$\text{Resíduo}_{i,j} = (\hat{p}_{v,i} - P_{\text{TSE}}) = \beta_0 + \sum_{k} \beta_{\text{inst},k} I_{i,k} + \sum_{m} \beta_{\text{met},m} M_{i,m} + \varepsilon_i$$
 
 A significância conjunta dos fatores é avaliada pela tabela de **Análise de Variância (ANOVA) de Tipo II**:
-* Se $p_{\text{instituto}} < 0{,}05$: rejeita-se a hipótese nula de que os institutos compartilham a mesma calibração média;
-* Se $p_{\text{metodologia}} < 0{,}05$: há evidência de que a tecnologia de abordagem (presencial vs telefônica) induz viés sistemático.
+* Se $p_{\text{instituto}} < 0{,}05$: há associação entre instituto e resíduo sob as hipóteses do modelo;
+* Se $p_{\text{metodologia}} < 0{,}05$: há associação no modelo ajustado; isso não estabelece causalidade.
 
 ### 7.2 Inclinação Longitudinal de Campanha (Small Multiples Tilt)
 Para isolar a inclinação de cada empresa sem depender do resultado final da urna, o algoritmo `compute_campaign_house_effects` calcula o desvio de cada pesquisa em relação ao **consenso de pares concorrentes** em uma janela móvel de $\pm 7$ dias:
@@ -249,11 +249,11 @@ Para cada instituto $I$, calcula-se a média longitudinal $\bar{\delta}_I$ e o r
 
 $$IC_{80\%}(\bar{\delta}_I) = \bar{\delta}_I \pm t_{0{,}90; \, n_I - 1} \times \frac{s_I}{\sqrt{n_I}}$$
 
-Se o intervalo cobre o zero ($IC \cap \{0\} \ne \emptyset$), o instituto operou em conformidade com o consenso médio de mercado. Se todo o intervalo estiver estritamente acima de zero, o instituto exibiu viés estrutural favorável ao Candidato 1.
+Um intervalo que inclui zero não demonstra ausência de diferença. Um intervalo positivo indica inclinação relativa ao consenso, condicionada aos dados e às hipóteses do cálculo.
 
 ---
 
-## 8. Modelagem de Rejeição e Teto Eleitoral Teórico (Ato 3)
+## 8. Modelagem de Rejeição e Teto Eleitoral Teórico (Ato 2)
 
 O módulo `src/analytics/rejection_analysis.py` modela a aversão declarada dos eleitores a cada candidatura ("não votaria de jeito nenhum"):
 
@@ -265,14 +265,14 @@ $$\bar{R}_c = \frac{1}{K_c} \sum_{k=1}^{K_c} R_{k, c}$$
 onde $K_c$ é a quantidade de pesquisas com medição válida para o candidato $c$.
 
 ### 8.2 Teto Eleitoral Teórico
-Em disputas polarizadas de 2º Turno, a taxa de rejeição define a barreira superior intransponível de crescimento eleitoral, sob a premissa de que eleitores com aversão categórica não são convertíveis:
+O teto é uma referência baseada na rejeição declarada, sob a hipótese de que essa rejeição permaneça constante:
 
 $$\text{Teto}_c = 100\% - \bar{R}_c$$
 
-Se um concorrente exibe rejeição de $52{,}0\%$, seu teto máximo teórico é de $48{,}0\%$, tornando matematicamente improvável a vitória sem a quebra prévia da resistência subjetiva do eleitorado.
+Se a rejeição declarada é de $52{,}0\%$, o teto calculado é $48{,}0\%$. As respostas e as intenções podem mudar; o cálculo não estabelece um limite fixo.
 
 ### 8.3 Classificação de Liderança e Empate Técnico em Rejeição
-Dada a natureza sensível da métrica, diferenças entre dois concorrentes dentro de um limiar $\epsilon = 1{,}0$ ponto percentual são formalmente tratadas como empate técnico:
+A classificação por instituto (`classify_institute_rejection` e `compute_rejection_scoreboard`) utiliza um limiar operacional de $\epsilon = 1{,}0$ ponto percentual:
 
 $$\text{Veredito} = \begin{cases} 
 \text{"Empate Técnico"}, & \text{se } |R_1 - R_2| \le 1{,}0\text{ pp} \\
@@ -280,14 +280,20 @@ $$\text{Veredito} = \begin{cases}
 \text{"Candidato 2 menos rejeitado"}, & \text{se } R_2 < R_1 - 1{,}0
 \end{cases}$$
 
+No resumo executivo das médias do 2º turno (`structure_rejection_metrics`), a diferença entre as médias agregadas utiliza o limiar mais restrito $|\bar{R}_1 - \bar{R}_2| \le 0{,}6$ p.p. para rotular empate técnico.
+
 ---
 
-## 9. Modelo Preditivo Estado-Espaço Hierárquico Calibrado (Ato 7)
+## 9. Modelo Preditivo Estado-Espaço Hierárquico Calibrado (Ato 6)
 
 Implementado em `src/analytics/predictive_model.py`, o modelo preditivo sintetiza pesquisas em múltiplos recortes territoriais com pós-estratificação demográfica, de-biasing histórico e simulação estocástica de trajetórias.
 
-### 9.1 Ponderação de Escopo Geográfico
-Pesquisas com abrangências distintas recebem pesos proporcionais à sua cobertura amostral:
+### 9.1 Ponderação por Pesquisa, Escopo e Metodologia
+Cada pesquisa elegível até a data de corte recebe peso composto:
+
+$$W_k = \left(\frac{n_k}{\text{deff}_k}\right) \cdot \exp\left(-\frac{d_k}{\tau}\right) \cdot w_{\text{escopo}}(a_k) \cdot w_{\text{audit}, i(k)} \cdot w_{\text{método}}(m_k)$$
+
+onde $d_k = \max(0, t_{\text{corte}} - t_{\text{fim}, k})$, $w_{\text{método}} = 1{,}15$ para `PRESENCIAL_DOMICILIAR` e $1{,}00$ nas demais metodologias, e os pesos de abrangência são:
 
 $$w_{\text{escopo}} = \begin{cases}
 1{,}00, & \text{Nacional} \\
@@ -300,58 +306,77 @@ O eleitorado nacional é repartido em 5 macrorregiões oficiais do TSE com os re
 
 $$\omega_{\text{SE}} = 0{,}426, \quad \omega_{\text{NE}} = 0{,}271, \quad \omega_{\text{S}} = 0{,}147, \quad \omega_{\text{N}} = 0{,}086, \quad \omega_{\text{CO}} = 0{,}070$$
 
-A intenção latente nacional $\hat{\mu}_{\text{nac}}(t)$ é a média ponderada das intenções projetadas regionalmente:
+Em `compute_regional_electoral_breakdown`, levantamentos regionais/estaduais da macrorregião $r$ recebem decaimento temporal mais lento ($1{,}5\tau$) e metade do encolhimento de viés do 1º turno ($0{,}50 \, \alpha_{\text{shrink}} \hat{\delta}_{\text{T1}}$), sendo combinados ao prior regional com credibilidade local $\gamma_r = \min(0{,}80, \, n_r / (n_r + 1{,}5))$. Quando há pesquisas subnacionais disponíveis, a projeção nacional final faz um blend com o agregado do Colégio Eleitoral usando $\text{blend}_{\text{geo}} = \min(0{,}35, \, n_{\text{subnac}} / (N + 5))$:
 
 $$\hat{\mu}_{\text{nac}}(t) = \sum_{r \in \{\text{SE, NE, S, N, CO}\}} \omega_r \hat{\mu}_r(t)$$
 
-Para garantir consistência estocástica, os diferenciais estruturais regionais $D_{r, c}$ (em relação à média nacional) satisfazem a condição de soma-zero estrita:
+Os diferenciais regionais são rebalanceados para soma ponderada aproximadamente nula (sujeita a arredondamento):
 
 $$\sum_{r} \omega_r D_{r, c} = 0{,}0$$
 
-### 9.3 Calibração Empírica Pós-1º Turno (De-biasing)
-No 2º Turno, o modelo aproveita o desempenho verificado de cada instituto no 1º Turno:
+### 9.3 Calibração Empírica Pós-1º Turno (De-biasing) e Tendência Local (WLS)
+No 2º Turno, o modelo aproveita o desempenho verificado de cada instituto no 1º Turno e o consenso contemporâneo de pares (janela de $\pm 10$ dias, encolhimento $n_{\text{inst}}/(n_{\text{inst}}+2)$):
 1. **Ponderação por Precisão Auditada:** O peso de auditoria decai exponencialmente com o Erro Ponderado no 1º Turno ($EP_{\text{T1}}$):
    $$w_{\text{audit}, i} = \exp\left(-\lambda \cdot EP_{\text{T1}, i}\right), \quad \lambda = 0{,}25$$
-2. **Encolhimento de Viés Direcional (Bias Shrinkage):** A estimativa é corrigida pelo viés histórico encolhido em direção a zero:
-   $$\tilde{y}_{k, c} = y_{k, c} - \alpha_{\text{shrink}} \cdot \hat{\delta}_{i(k), c}, \quad \alpha_{\text{shrink}} = 0{,}45$$
+2. **Encolhimento de Viés Direcional (Bias Shrinkage):** Quando há calibração do 1º Turno, combina-se $55\%$ do viés na urna do 1º Turno com $45\%$ do viés relativo intra-campanha ($\alpha_{\text{shrink}} = 0{,}45$ via YAML):
+   $$\tilde{y}_{k, c} = y_{k, c} - \alpha_{\text{shrink}} \cdot \left(0{,}55 \, \hat{\delta}_{\text{T1}, i(k), c} + 0{,}45 \, \hat{\delta}_{\text{peer}, i(k), c}\right)$$
+   Na ausência de calibração do 1º Turno, aplica-se $\tilde{y}_{k, c} = y_{k, c} - \alpha_{\text{shrink}} \cdot \hat{\delta}_{\text{peer}, i(k), c}$.
+3. **Extrapolação de Tendência (WLS Momentum):** Com pelo menos 4 pesquisas nos últimos 14 dias e variância temporal superior a $1{,}0$, estima-se a inclinação diária via regressão linear ponderada limitada a $[-0{,}35; \, 0{,}35]$ p.p./dia. Para $d_{\text{eleição}} > 0$ dias até o pleito, soma-se um deslocamento amortecido $s \cdot \min(2{,}0, \, \min(4{,}0, \, d_{\text{eleição}} e^{-d_{\text{eleição}}/20}) + 1{,}25)$.
 
-### 9.4 Simulação de Monte Carlo com Caudas Pesadas ($t$-Student, $\nu = 5$)
-Para modelar choques eleitorais inesperados e volatilidade de reta final com maior realismo que a curva normal, os $N_{\text{sim}} = 10{.}000$ cenários de resultado na data da eleição $T_{\text{eleição}}$ são gerados a partir de uma distribuição multivariada $t$ de Student com $\nu = 5$ graus de liberdade:
+### 9.4 Simulação de Monte Carlo com caudas pesadas
 
-$$\tilde{\mathbf{P}}^{(s)} \sim t_{\nu=5}\left(\hat{\boldsymbol{\mu}}(T_{\text{eleição}}), \; \boldsymbol{\Sigma}_{\text{total}}\right), \quad s = 1, \dots, N_{\text{sim}}$$
+O modelo combina, para cada candidato, a variância amostral efetiva ponderada ($\bar{n}_{\text{ef}}$), $35\%$ da variância empírica entre pesquisas e um erro sistêmico escalado por horizonte e porte do candidato:
+$$\sigma_{\text{total}, c} = \sqrt{\text{Var}_{\text{amostral}, c} + 0{,}35\,\text{Var}_{\text{entre}, c} + \left[\sigma_{\text{sis}} \cdot \min\left(1{,}0, \, \max\left(0{,}15, \, \frac{\mu_c}{35}\right)\right) \cdot (1 + 0{,}035 \, d_{\text{eleição}})\right]^2}$$
+Em seguida sorteia choques $t$ de Student com $\nu=5$ por padrão. Com dois candidatos, usa choques opostos; com três ou mais, centraliza os choques. Os resultados são limitados e normalizados para somar 100% em cada cenário. A semente configurada é ajustada pelo horizonte e turno (`seed + d_eleicao + turno * 100`).
 
-onde $\boldsymbol{\Sigma}_{\text{total}} = \boldsymbol{\Sigma}_{\text{amostral}} + \boldsymbol{\Sigma}_{\text{tempo}} + \boldsymbol{\Sigma}_{\text{estrutural}}$ incorpora o erro de amostragem acumulado, a incerteza de momentum e o resíduo do Total Survey Error.
+A probabilidade de vitória de A é a proporção das $N_{\text{sim}}$ simulações em que A
+recebe o maior percentual:
 
-A probabilidade empírica de vitória do Candidato $A$ é dada pela proporção de trajetórias simuladas em que $A$ supera os demais concorrentes:
+$$P(\text{Vitória}_A) = \frac{1}{N_{\text{sim}}} \sum_{s=1}^{N_{\text{sim}}} \mathbb{I}\left( \tilde{P}_A^{(s)} > \max_{B \ne A} \tilde{P}_B^{(s)} \right)$$
 
-$$P(\text{Vitória}_A) = \frac{1}{N_{\text{sim}}} \sum_{s=1}^{N_{\text{sim}}} \mathbb{I}\left( \tilde{P}_A^{(s)} > \max_{B \neq A} \tilde{P}_B^{(s)} \right)$$
+Os percentis 2,5 e 97,5 das simulações formam os limites exibidos para cada candidato.
+As probabilidades dependem das hipóteses, dos dados e da configuração adotados.
 
-### 9.5 Backtesting Retroativo (Point-in-Time) e Portões de Qualidade
-Para assegurar ausência de vazamento de dados futuros (*data leakage*), o algoritmo simula a data de corte em horizontes retrospectivos ($T-30, T-21, T-14, T-7, T-3, T-1$). O modelo deve atender aos seguintes portões formais de promoção:
-* Erro absoluto médio do líder: $M_3 \le 2{,}0$ pp;
-* Erro médio na margem: $M_5 \le 3{,}5$ pp;
-* Calibração probabilística: Brier Score $\le 0{,}15$;
-* Taxa de cobertura nominal empírica do envelope de 95%: $\ge 80{,}0\%$.
+### 9.5 Backtesting retroativo e portões de qualidade
+
+O backtest usa por padrão os horizontes $T-30, T-21, T-14, T-7, T-3, T-1$ (enquanto `act7_predictive_forecast.py` utiliza $T-15, T-10, T-7, T-3, T-1$ no 2º turno), selecionando
+pesquisas pelo **fim do campo** até a data de corte. A data de divulgação não é verificada;
+portanto, a disponibilidade pública histórica e a calibração recebida devem ser conferidas.
+Compara EP e M5 do modelo com uma média simples, além de calcular Brier, log-loss e cobertura
+dos dois primeiros candidatos.
+
+Os portões de `evaluate_promotion_gates` usam Brier, log-loss, cobertura, redução de EP e
+acerto do vencedor. O YAML fornece Brier máximo de 0,15 e cobertura mínima de 80%; os
+padrões para log-loss, redução de EP e acerto são 0,58, 10% e 100%. As chaves YAML
+`max_m3_error` e `max_m5_error` não são aplicadas por esses portões. O construtor direto usa $\tau=7$ dias, encolhimento 0,65 e sigma 1,60; ao carregar o
+YAML são usados 14 dias, 0,45 e 1,35, respectivamente. No código preditivo o peso temporal
+é $e^{-d/\tau}$: $\tau$ é tempo de decaimento, e a meia-vida é $\tau\ln 2$. A CLI usa
+`--tau=7` por padrão. Isso difere do agregador, que usa meia-vida diretamente.
 
 ---
 
-## 10. Análise de Sensibilidade Metodológica (13 Variantes)
+## 10. Análise de Sensibilidade Metodológica (13 Variantes) e Decomposição Waterfall
 
-O motor analítico implementado em `src/analytics/sensitivity_analysis.py` submete as projeções a um teste de estresse contra 12 formulações concorrentes ($S0$ a $S11$), garantindo que a previsão do modelo Principal ($P$) não seja um artefato espúrio de hiperparâmetros arbitrários:
+`get_sensitivity_report` lê a chave `sensibilidade` do feed presidencial de 2026 (`data/raw/2026/presidente/feed_pesquisas_publicadas_2026.json`); sem
+variantes válidas, usa valores fixos de contingência. Os percentuais e probabilidades do
+fallback não são recalculados para a disputa selecionada. Da mesma forma, o componente visual de decomposição (`src/presentation/components/waterfall_projection_card.py`) encontra-se atualmente acoplado ao feed de 2026 e aos dois principais concorrentes presidenciais daquele ciclo (`Lula` e `Flávio Bolsonaro`). As regras a seguir são rótulos
+descritivos do painel e não comprovam que as variantes foram executadas localmente.
 
-| Código | Variante Metodológica | Racional e Regra de Ajuste |
+| Código | Variante | Regra descrita |
 | :---: | :--- | :--- |
-| **$P$** | **Modelo Principal Oficial** | Pós-estratificação TSE, calibração T1, meia-vida $\tau=14$d, Monte Carlo $t$-Student ($\nu=5$). |
-| **$S0$** | Média Aritmética Simples | Sem decaimento temporal nem ponderação amostral ou metodológica. |
-| **$S1$** | Ponderação por Amostra ($\sqrt{n}$) | Pondera exclusivamente pelo volume amostral, sem decaimento temporal. |
-| **$S2$** | Decaimento Exponencial Acelerado | Meia-vida ultra-curta de 3 dias ($\tau=3$d), priorizando extrema volatilidade. |
-| **$S3$** | Decaimento Exponencial Conservador | Meia-vida longa de 21 dias ($\tau=21$d), suavizando oscilações pontuais. |
-| **$S4$** | Ponderação Estrita de Qualidade | Pondera apenas pelo método de coleta (Presencial Domiciliar = 1,10; CATI = 1,00; URA = 0,85). |
-| **$S5$** | Calibração de Viés de 1º Turno Pura | Aplica de-biasing com base no histórico do 1º Turno sem ajuste de escopo regional. |
-| **$S6$** | Correção de Consenso Contemporâneo | Subtrai o viés longitudinal relativo frente aos pares na janela de $\pm 7$ dias (*peer tilt*). |
-| **$S7$** | De-biasing Duplo (T1 + Peer Tilt) | Combina simultaneamente o encolhimento de viés do 1º Turno e a correção por pares. |
-| **$S8$** | Re-ponderação Subnacional TSE Pura | Aplica exclusivamente a pós-estratificação pelas 5 macrorregiões do Colégio Eleitoral. |
-| **$S9$** | Limite Superior de Teto por Rejeição | Trunca o percentual projetado pelo teto teórico derived da rejeição ($100\% - \text{Rejeição}$). |
-| **$S10$** | Simulação Normal Gaussiana Leve | Substitui a cauda pesada de $t$-Student por distribuição normal padrão ($\nu \to \infty$). |
-| **$S11$** | Modelo Integrado com Voto Potencial | Incorpora os eleitores indecisos a partir de modelos de propensão e rejeição cruzada. |
+| P | Principal | Peso por amostra, meia-vida de 4 dias, âncora e ajuste do 1º turno e rejeição. |
+| S0 | Sem ajuste de viés | Sem correção de viés do 1º turno. |
+| S1 | Peso igual por pesquisa | Peso unitário, mantendo meia-vida. |
+| S2 | Sem meia-vida | Peso por amostra sem decaimento. |
+| S3 | Teto de amostra | Limite de 3.000 entrevistas no peso. |
+| S4 | Só a mais recente | Última pesquisa de cada instituto. |
+| S5 | n pela margem de erro | Estima amostra ausente a partir da margem. |
+| S6 | Sem âncora do 1º turno | Somente pesquisas pós-primeiro turno. |
+| S7 | Ajuste integral | Ajuste de viés do primeiro turno aplicado integralmente. |
+| S8 | Sinal de redes | Deslocamento associado ao índice de redes. |
+| S9 | Viés só pelo modo de coleta | Ajuste pela média da modalidade. |
+| S10 | Sem rejeição | Intenção de voto sem peso de voto potencial. |
+| S11 | Só rejeição | Voto potencial em pesquisas que medem rejeição. |
+
+A descrição do painel P é distinta da configuração do modelo preditivo carregado pelo YAML.
 

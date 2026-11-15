@@ -69,13 +69,13 @@ def get_available_states_for_cargo(year: int = 2026, cargo: str = "GOVERNADOR") 
         None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent
-    processed_dir = repo_root / "data" / "processed"
+    processed_dir = repo_root / "data" / "processed" / str(year)
     norm_cargo = str(cargo or "").strip().upper()
 
     if "SENAD" in norm_cargo:
-        parquet_path = processed_dir / f"pesquisas_senado_{year}.parquet"
+        parquet_path = processed_dir / "senador" / f"pesquisas_senado_{year}.parquet"
     else:
-        parquet_path = processed_dir / f"pesquisas_governador_{year}.parquet"
+        parquet_path = processed_dir / "governador" / f"pesquisas_governador_{year}.parquet"
 
     if parquet_path.exists():
         try:
@@ -149,7 +149,7 @@ def polars_to_polls(df: pl.DataFrame) -> list[PesquisaEleitoralSchema]:
     """Converte um DataFrame Polars carregado de Parquet de volta em instâncias de PesquisaEleitoralSchema.
 
     Args:
-        df: DataFrame Polars lido de data/processed/pesquisas_{year}.parquet.
+        df: DataFrame Polars lido de data/processed/{year}/presidente/pesquisas_{year}.parquet.
 
     Returns:
         list[PesquisaEleitoralSchema]: Lista de contratos de pesquisas validadas.
@@ -254,30 +254,30 @@ def get_election_dataset(
         ValueError: Em caso de inconsistências numéricas.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent
-    processed_dir = repo_root / "data" / "processed"
+    processed_dir = repo_root / "data" / "processed" / str(year)
 
     norm_cargo = str(cargo or "PRESIDENTE").strip().upper()
     if "GOVERNADOR" in norm_cargo:
         canonical_cargo = "GOVERNADOR"
-        parquet_path = processed_dir / f"pesquisas_governador_{year}.parquet"
+        parquet_path = processed_dir / "governador" / f"pesquisas_governador_{year}.parquet"
         effective_include_subnational = True
     elif "SENAD" in norm_cargo:
         canonical_cargo = "SENADOR"
-        parquet_path = processed_dir / f"pesquisas_senado_{year}.parquet"
+        parquet_path = processed_dir / "senador" / f"pesquisas_senado_{year}.parquet"
         effective_include_subnational = True
     else:
         canonical_cargo = "PRESIDENTE"
-        parquet_path = processed_dir / f"pesquisas_{year}.parquet"
+        parquet_path = processed_dir / "presidente" / f"pesquisas_{year}.parquet"
         effective_include_subnational = include_subnational
 
-    tse_json_path = processed_dir / f"resultado_oficial_{year}_t{turno}.json"
+    tse_json_path = processed_dir / "presidente" / f"resultado_oficial_{year}_t{turno}.json"
 
     # Se os arquivos processados de presidente não existirem, executa o pipeline de ETL sob demanda
     if not parquet_path.exists() and canonical_cargo == "PRESIDENTE":
         run_etl_for_year(year=year, turno=turno)
     elif not parquet_path.exists():
         # Fallback para o arquivo consolidado de pesquisas se o cargo estiver nele
-        fallback_path = processed_dir / f"pesquisas_{year}.parquet"
+        fallback_path = processed_dir / "presidente" / f"pesquisas_{year}.parquet"
         if fallback_path.exists():
             parquet_path = fallback_path
 
@@ -293,7 +293,12 @@ def get_election_dataset(
     elif (
         canonical_cargo == "PRESIDENTE"
         and Path(
-            repo_root / "data" / "raw" / str(year) / f"resultado_tse_{year}_t{turno}.json"
+            repo_root
+            / "data"
+            / "raw"
+            / str(year)
+            / "presidente"
+            / f"resultado_tse_{year}_t{turno}.json"
         ).exists()
     ):
         try:
@@ -362,7 +367,14 @@ def get_tse_registration_census(year: int = 2026) -> pl.DataFrame:
         None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent
-    parquet_path = repo_root / "data" / "processed" / f"pesquisas_registradas_tse_{year}.parquet"
+    parquet_path = (
+        repo_root
+        / "data"
+        / "processed"
+        / str(year)
+        / "presidente"
+        / f"pesquisas_registradas_tse_{year}.parquet"
+    )
     if parquet_path.exists():
         return pl.read_parquet(parquet_path)
     return pl.DataFrame()
@@ -383,7 +395,9 @@ def get_second_round_sync_summary(year: int = 2026) -> dict[str, Any]:
         None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent
-    parquet_path = repo_root / "data" / "processed" / f"pesquisas_{year}.parquet"
+    parquet_path = (
+        repo_root / "data" / "processed" / str(year) / "presidente" / f"pesquisas_{year}.parquet"
+    )
     if not parquet_path.exists():
         return {
             "total_polls": 0,
@@ -433,7 +447,9 @@ def get_rejection_dataset(year: int = 2026) -> dict[str, Any]:
         FileNotFoundError: Se o arquivo de rejeição para o ano não for localizado.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent
-    rejeicao_file = repo_root / "data" / "processed" / f"rejeicao_{year}.json"
+    rejeicao_file = (
+        repo_root / "data" / "processed" / str(year) / "presidente" / f"rejeicao_{year}.json"
+    )
     if not rejeicao_file.exists():
         raise FileNotFoundError(
             f"Arquivo de rejeição não encontrado para o ano {year}: {rejeicao_file}"

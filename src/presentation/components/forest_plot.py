@@ -29,9 +29,6 @@ def create_forest_plot(
 
     Returns:
         go.Figure: Figura interativa Plotly no padrão dark mode.
-
-    Raises:
-        None.
     """
     fig = go.Figure()
 

@@ -54,9 +54,6 @@ def get_candidate_short_name(candidate: str) -> str:
 
     Returns:
         str: Nome encurtado (ex: 'Flávio', 'Lula', 'Cury').
-
-    Raises:
-        None.
     """
     if candidate in SHORT_NAMES:
         return SHORT_NAMES[candidate]
@@ -72,9 +69,6 @@ def get_candidate_color(candidate: str, index: int = 0) -> str:
 
     Returns:
         str: Código hexadecimal da cor.
-
-    Raises:
-        None.
     """
     if candidate in CANDIDATE_COLORS:
         return CANDIDATE_COLORS[candidate]
@@ -111,9 +105,6 @@ def create_institute_temporal_chart(
 
     Returns:
         go.Figure: Figura Plotly interativa formatada no padrão visual escuro do projeto.
-
-    Raises:
-        None.
     """
     fig = go.Figure()
 

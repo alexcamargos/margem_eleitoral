@@ -40,12 +40,6 @@ def _on_close_institute_detail(key_prefix: str) -> None:
 
     Args:
         key_prefix: Identificador da camada ativa ('eleitoral' ou 'formal').
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     version_key = f"act5_{key_prefix}_table_version"
     st.session_state[version_key] = st.session_state.get(version_key, 0) + 1
@@ -66,12 +60,6 @@ def _render_institute_detail(
         tse_result: Apuração oficial consolidada do TSE.
         row_data: Dicionário contendo os dados da linha clicada na tabela de auditoria.
         key_prefix: Prefixo para chaves dos componentes interativos no Streamlit.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     try:
         election_date = get_election_date(year=tse_result.ano, turno=tse_result.turno)
@@ -195,12 +183,6 @@ def render_act5(
         eve_polls: Lista das pesquisas de véspera avaliadas (campo até 72h).
         all_polls: Conjunto de todas as pesquisas da campanha para o grid de inclinação e séries temporais.
         tse_result: Apuração oficial do TSE (ou None/pendente se eleição em andamento).
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     st.markdown("## Ato 4: Anatomia do Erro e Auditoria de Institutos")
     if tse_result is None or not getattr(tse_result, "apuracao_concluida", True):

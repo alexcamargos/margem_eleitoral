@@ -43,12 +43,6 @@ def render_act6(
         eve_polls: Lista das pesquisas de véspera avaliadas (campo até 3 dias antes da eleição).
         tse_result: Resultado oficial apurado pelo TSE (ou None/pendente se eleição em andamento).
         all_polls: Lista opcional de todas as pesquisas da campanha para estimativa de late swing.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     st.markdown("## Ato 5: O Veredito Científico (Diagnóstico do Total Survey Error)")
 

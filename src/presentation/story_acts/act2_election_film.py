@@ -31,7 +31,7 @@ def render_act2(polls: Sequence[PesquisaEleitoralSchema]) -> None:
     Raises:
         None.
     """
-    st.markdown("## Ato 2: O Filme da Eleição (Agregador Dinâmico)")
+    st.markdown("## Ato 1: O Filme da Eleição (Agregador Dinâmico)")
     st.markdown(
         """
         > *“Pesquisa eleitoral não é bola de cristal nem profecia: é uma fotografia do momento.”*

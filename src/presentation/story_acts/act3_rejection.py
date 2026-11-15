@@ -30,13 +30,13 @@ def render_act3(year: int = 2026, turno: int = 1, cargo: str = "Presidente da Re
     Raises:
         None.
     """
-    st.markdown("## Ato 3: Quem é Menos Rejeitado? (Termômetro da Rejeição)")
+    st.markdown("## Ato 2: Quem é Menos Rejeitado? (Termômetro da Rejeição)")
 
     if "PRESIDENTE" not in cargo.upper():
         st.info(
             f"ℹ️ O monitoramento longitudinal com dados empíricos de rejeição (voto negativo espontâneo e estimulado) "
             f"está parametrizado para a disputa presidencial. Para {cargo}, utilize as intenções de voto e estimativas "
-            f"no **Ato 2 (Agregador Dinâmico)** e no **Ato 4 (Forest Plot)**."
+            f"no **Ato 1 (Agregador Dinâmico)** e no **Ato 3 (Forest Plot)**."
         )
         return
 

@@ -146,9 +146,6 @@ class WebPollExtractor(BaseElectionDataExtractor):
 
         Returns:
             tuple[MetodologiaEnum, float]: Tupla contendo o enum metodológico e o DEFF correspondente.
-
-        Raises:
-            None.
         """
         raw = (method_text or "").strip().lower()
         inst_upper = institute.upper()
@@ -481,9 +478,6 @@ class WebPollExtractor(BaseElectionDataExtractor):
 
         Returns:
             dict[str, Any]: Resumo estatístico da auditoria com total avaliado, validado e taxa.
-
-        Raises:
-            None.
         """
         if polls is None:
             polls = self.extract_and_transform()

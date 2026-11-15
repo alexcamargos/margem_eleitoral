@@ -298,9 +298,11 @@ def cmd_add_poll(args: argparse.Namespace) -> None:
     print(f"-> Votos Brutos: {votos_brutos} | BN: {brancos_nulos}% | Indecisos: {indecisos}%")
     print(f"-> Votos Válidos Calculados: {validos}")
 
-    # Monta linha CSV para data/raw/{year}/pesquisas_publicadas_{year}.csv
+    # Monta linha CSV para data/raw/{year}/presidente/pesquisas_publicadas_{year}.csv
     repo_root = Path(__file__).resolve().parent.parent
-    raw_csv = repo_root / "data" / "raw" / str(year) / f"pesquisas_publicadas_{year}.csv"
+    raw_csv = (
+        repo_root / "data" / "raw" / str(year) / "presidente" / f"pesquisas_publicadas_{year}.csv"
+    )
 
     if not raw_csv.exists():
         print(f"[ERRO] Arquivo de dados brutos não encontrado: {raw_csv}", file=sys.stderr)

@@ -1,8 +1,16 @@
 """Testes unitários para o carregador de dados com cache (data_loader)."""
 
+import logging
 from datetime import date
+from pathlib import Path
+
+import polars as pl
+import pytest
+from pytest_mock import MockerFixture
 
 from src.ingestion.data_loader import (
+    BRAZILIAN_STATES,
+    get_available_states_for_cargo,
     get_election_dataset,
     get_election_date,
     load_election_settings,
@@ -159,3 +167,67 @@ def test_get_election_dataset_missing_or_empty_returns_empty() -> None:
     )
     assert eve_polls_s2 == []
     assert all_polls_s2 == []
+
+
+def test_get_available_states_falls_back_and_logs_on_polars_error(
+    mocker: MockerFixture, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Verifica fallback com log de aviso quando a leitura do Parquet falha por PolarsError."""
+    mocker.patch("src.ingestion.data_loader.Path.exists", return_value=True)
+    mocker.patch(
+        "src.ingestion.data_loader.pl.read_parquet",
+        side_effect=pl.exceptions.ComputeError("parquet corrompido"),
+    )
+
+    with caplog.at_level(logging.WARNING, logger="src.ingestion.data_loader"):
+        states = get_available_states_for_cargo(year=2026, cargo="GOVERNADOR")
+
+    assert states == sorted(BRAZILIAN_STATES.keys())
+    assert "Falha ao ler UFs disponíveis" in caplog.text
+
+
+def test_get_available_states_propagates_unexpected_error(mocker: MockerFixture) -> None:
+    """Garante que erros de programação não esperados não sejam silenciados no carregamento de UFs."""
+    mocker.patch("src.ingestion.data_loader.Path.exists", return_value=True)
+    mocker.patch(
+        "src.ingestion.data_loader.pl.read_parquet",
+        side_effect=RuntimeError("erro inesperado de runtime"),
+    )
+
+    with pytest.raises(RuntimeError, match="erro inesperado de runtime"):
+        get_available_states_for_cargo(year=2026, cargo="GOVERNADOR")
+
+
+def test_get_election_dataset_handles_corrupt_parquet_and_logs(
+    mocker: MockerFixture, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Verifica retorno seguro com log quando o Parquet de pesquisas está ilegível."""
+    fake_parquet = tmp_path / "pesquisas_2026.parquet"
+    fake_parquet.write_text("corrupt", encoding="utf-8")
+    mocker.patch("src.ingestion.data_loader.Path.exists", return_value=True)
+    mocker.patch(
+        "src.ingestion.data_loader.pl.read_parquet",
+        side_effect=pl.exceptions.ComputeError("arquivo parquet inválido"),
+    )
+
+    with caplog.at_level(logging.WARNING, logger="src.ingestion.data_loader"):
+        tse_res, eve_polls, all_polls = get_election_dataset(
+            year=2026, turno=1, cargo="Governadores", uf="SP"
+        )
+
+    assert tse_res is None
+    assert eve_polls == []
+    assert all_polls == []
+    assert "Falha ao carregar ou reprocessar pesquisas" in caplog.text
+
+
+def test_get_election_dataset_propagates_unexpected_error(mocker: MockerFixture) -> None:
+    """Garante que exceções não esperadas durante a leitura do Parquet não sejam mascaradas."""
+    mocker.patch("src.ingestion.data_loader.Path.exists", return_value=True)
+    mocker.patch(
+        "src.ingestion.data_loader.pl.read_parquet",
+        side_effect=RuntimeError("bug inesperado"),
+    )
+
+    with pytest.raises(RuntimeError, match="bug inesperado"):
+        get_election_dataset(year=2026, turno=1, cargo="Governadores", uf="SP")

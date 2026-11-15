@@ -4,7 +4,9 @@ Lê os arquivos Parquet e JSON consolidados pelo pipeline de ETL e os converte
 em contratos Pydantic tipados, segregando pesquisas de véspera de pesquisas históricas.
 """
 
+import csv
 import json
+import logging
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -23,6 +25,8 @@ from src.transformations.schemas import (
     ResultadoOficialTSESchema,
     TierFonteEnum,
 )
+
+logger = logging.getLogger(__name__)
 
 BRAZILIAN_STATES: dict[str, str] = {
     "AC": "Acre",
@@ -85,8 +89,12 @@ def get_available_states_for_cargo(year: int = 2026, cargo: str = "GOVERNADOR") 
                 ]
                 if available_ufs:
                     return sorted(available_ufs)
-        except Exception:
-            pass
+        except (OSError, pl.exceptions.PolarsError, TypeError) as exc:
+            logger.warning(
+                "Falha ao ler UFs disponíveis em %s; usando lista padrão de estados: %s",
+                parquet_path,
+                exc,
+            )
 
     return sorted(list(BRAZILIAN_STATES.keys()))
 
@@ -282,7 +290,12 @@ def get_election_dataset(
             with open(tse_json_path, encoding="utf-8") as f:
                 tse_dict = json.load(f)
             tse_result = ResultadoOficialTSESchema(**tse_dict)
-        except (OSError, json.JSONDecodeError, ValidationError, ValueError):
+        except (OSError, json.JSONDecodeError, ValidationError, ValueError) as exc:
+            logger.warning(
+                "Falha ao carregar resultado oficial processado em %s: %s",
+                tse_json_path,
+                exc,
+            )
             tse_result = None
     elif (
         canonical_cargo == "PRESIDENTE"
@@ -300,7 +313,13 @@ def get_election_dataset(
             tse_result = tse_extractor.extract_and_transform()
             if tse_result is not None and getattr(tse_result, "apuracao_concluida", True):
                 tse_extractor.save_processed()
-        except (FileNotFoundError, OSError, json.JSONDecodeError, ValidationError, ValueError):
+        except (OSError, json.JSONDecodeError, ValidationError, ValueError) as exc:
+            logger.warning(
+                "Falha ao extrair resultado oficial bruto do TSE (%s T%s): %s",
+                year,
+                turno,
+                exc,
+            )
             tse_result = None
 
     # 2. Carrega as pesquisas via Polars Parquet de forma resiliente
@@ -312,7 +331,12 @@ def get_election_dataset(
         if "abrangencia" not in df_polls.columns and canonical_cargo == "PRESIDENTE":
             run_etl_for_year(year=year, turno=turno)
             df_polls = pl.read_parquet(parquet_path)
-    except Exception:
+    except (OSError, pl.exceptions.PolarsError, ValueError, KeyError, csv.Error) as exc:
+        logger.warning(
+            "Falha ao carregar ou reprocessar pesquisas em %s: %s",
+            parquet_path,
+            exc,
+        )
         return tse_result, [], []
 
     all_polls = polars_to_polls(df_polls)

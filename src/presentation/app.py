@@ -31,33 +31,13 @@ from src.presentation.story_acts.act7_predictive_forecast import render_act7
 
 
 def init_session_state() -> None:
-    """Inicializa as estruturas mutáveis de sincronização na sessão do Streamlit.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Inicializa as estruturas mutáveis de sincronização na sessão do Streamlit."""
     if "polls_synced_r2" not in st.session_state:
         st.session_state["polls_synced_r2"] = False
 
 
 def apply_custom_css() -> None:
-    """Aplica o estilo CSS dark mode customizado fiel à identidade visual de referência.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Aplica o estilo CSS dark mode customizado fiel à identidade visual de referência."""
     st.markdown(
         """
         <style>
@@ -341,17 +321,7 @@ def apply_custom_css() -> None:
 
 
 def main() -> None:
-    """Ponto de entrada central da aplicação Streamlit.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Ponto de entrada central da aplicação Streamlit."""
     st.set_page_config(
         page_title="Margem Eleitoral | Auditoria Científica de Pesquisas Eleitorais",
         page_icon="📊",
@@ -757,12 +727,6 @@ def run() -> None:
     Se o runtime do Streamlit já estiver em execução (ex.: Streamlit Community Cloud ou
     `streamlit run`), executa `main()` diretamente para evitar `RuntimeError: Runtime instance
     already exists!`. Caso contrário, delega a inicialização para o CLI oficial do Streamlit.
-
-    Args:
-        None.
-
-    Returns:
-        None.
 
     Raises:
         SystemExit: Ao finalizar a execução do servidor Streamlit via CLI.

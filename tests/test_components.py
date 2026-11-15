@@ -158,12 +158,6 @@ def test_create_institute_temporal_chart(
     Args:
         sample_eve_polls_2026: Fixture com pesquisas eleitorais.
         sample_tse_result_2026: Fixture com apuração do TSE.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     polls = sample_eve_polls_2026
     tse_res = sample_tse_result_2026
@@ -190,12 +184,6 @@ def test_create_institute_temporal_chart_without_tse_result(
 
     Args:
         sample_eve_polls_2026: Fixture com pesquisas eleitorais.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     polls = sample_eve_polls_2026
     el_date = date(2026, 10, 4)
@@ -220,12 +208,6 @@ def test_create_institute_temporal_chart_custom_candidates(
     Args:
         sample_eve_polls_2026: Fixture com pesquisas eleitorais.
         sample_tse_result_2026: Fixture com apuração do TSE.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     polls = sample_eve_polls_2026
     tse_res = sample_tse_result_2026

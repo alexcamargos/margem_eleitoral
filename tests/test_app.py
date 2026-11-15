@@ -10,12 +10,6 @@ def test_init_session_state(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_state = {}
     mocker.patch("streamlit.session_state", mock_state)
@@ -29,12 +23,6 @@ def test_apply_custom_css(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_md = mocker.patch("streamlit.markdown")
     apply_custom_css()
@@ -47,12 +35,6 @@ def test_main_render_flow(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mocker.patch("streamlit.set_page_config")
     mocker.patch("streamlit.session_state", {"polls_synced_r2": True})
@@ -83,12 +65,6 @@ def test_main_polls_button_click(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mocker.patch("streamlit.set_page_config")
     mocker.patch("streamlit.session_state", {"polls_synced_r2": True})
@@ -125,12 +101,6 @@ def test_run(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mocker.patch("streamlit.runtime.exists", return_value=False)
     mock_exit = mocker.patch("sys.exit")
@@ -152,12 +122,6 @@ def test_run_when_runtime_exists(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mocker.patch("streamlit.runtime.exists", return_value=True)
     mock_main = mocker.patch("src.presentation.app.main")
@@ -174,12 +138,6 @@ def test_root_main_script(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_run = mocker.patch("src.presentation.app.run")
     import main as root_main
@@ -193,12 +151,6 @@ def test_main_empty_polls_renders_notice_button(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mocker.patch("streamlit.set_page_config")
     mocker.patch("streamlit.session_state", {"polls_synced_r2": True})

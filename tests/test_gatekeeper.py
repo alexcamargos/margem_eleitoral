@@ -25,17 +25,7 @@ from src.transformations.schemas import MetodologiaEnum, PesquisaEleitoralSchema
 
 
 def test_second_round_strictly_two_candidates_passes() -> None:
-    """Verifica que uma pesquisa legítima de 2º Turno com 2 candidatos é aceita pelo Gatekeeper.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que uma pesquisa legítima de 2º Turno com 2 candidatos é aceita pelo Gatekeeper."""
     assert issubclass(SecondRoundCandidateCountError, GatekeeperViolationError)
     assert issubclass(PollSumMismatchError, GatekeeperViolationError)
 
@@ -60,17 +50,7 @@ def test_second_round_strictly_two_candidates_passes() -> None:
 
 
 def test_second_round_three_candidates_raises() -> None:
-    """Verifica que a tentativa de criar pesquisa de 2º Turno com 3 candidatos é bloqueada.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que a tentativa de criar pesquisa de 2º Turno com 3 candidatos é bloqueada."""
     with pytest.raises(ValidationError, match="deve possuir estritamente 2 candidatos"):
         PesquisaEleitoralSchema(
             id_registro_tse="BR-01002/2026",
@@ -91,17 +71,7 @@ def test_second_round_three_candidates_raises() -> None:
 
 
 def test_second_round_single_candidate_raises() -> None:
-    """Verifica que a tentativa de criar pesquisa de 2º Turno com 1 único candidato é bloqueada.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que a tentativa de criar pesquisa de 2º Turno com 1 único candidato é bloqueada."""
     with pytest.raises(ValidationError, match="deve possuir estritamente 2 candidatos"):
         PesquisaEleitoralSchema(
             id_registro_tse="BR-01003/2026",
@@ -122,17 +92,7 @@ def test_second_round_single_candidate_raises() -> None:
 
 
 def test_poll_sum_excess_raises() -> None:
-    """Verifica que pesquisa de 2º Turno com soma amostral inflada (> 103%) é rejeitada pelo Gatekeeper.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que pesquisa de 2º Turno com soma amostral inflada (> 103%) é rejeitada pelo Gatekeeper."""
     with pytest.raises(ValidationError, match="fechamento amostral inconsistente"):
         PesquisaEleitoralSchema(
             id_registro_tse="BR-01004/2026",
@@ -153,17 +113,7 @@ def test_poll_sum_excess_raises() -> None:
 
 
 def test_poll_sum_deficient_raises() -> None:
-    """Verifica que pesquisa de 2º Turno com soma amostral deficiente (< 85%) é rejeitada pelo Gatekeeper.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que pesquisa de 2º Turno com soma amostral deficiente (< 85%) é rejeitada pelo Gatekeeper."""
     with pytest.raises(ValidationError, match="fechamento amostral inconsistente"):
         PesquisaEleitoralSchema(
             id_registro_tse="BR-01005/2026",
@@ -184,17 +134,7 @@ def test_poll_sum_deficient_raises() -> None:
 
 
 def test_first_round_multiple_candidates_allowed() -> None:
-    """Verifica que o 1º Turno aceita múltiplos concorrentes de forma irrestrita.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que o 1º Turno aceita múltiplos concorrentes de forma irrestrita."""
     poll_1t = PesquisaEleitoralSchema(
         id_registro_tse="BR-01006/2026",
         instituto_razao_social="Datafolha",
@@ -232,17 +172,7 @@ def test_first_round_multiple_candidates_allowed() -> None:
 
 
 def test_gatekeeper_direct_methods() -> None:
-    """Valida as chamadas estáticas diretas da classe ElectoralGatekeeper.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida as chamadas estáticas diretas da classe ElectoralGatekeeper."""
     # 2º Turno com 2 candidatos passa sem erros
     ElectoralGatekeeper.validate_second_round_candidate_count(
         turno=2,
@@ -283,12 +213,6 @@ def test_cli_add_poll_gatekeeper_blocks_three_candidates(
 
     Args:
         capsys: Fixture do pytest para captura de stdout e stderr.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     args = argparse.Namespace(
         year=2026,

@@ -20,6 +20,7 @@ from src.analytics.predictive_model import (
     balance_regional_differentials,
     compute_first_round_institute_calibration,
     evaluate_promotion_gates,
+    polls_available_at_cutoff,
     predict_election_outcome,
     run_point_in_time_backtest,
 )
@@ -30,6 +31,7 @@ from src.presentation.components.predictive_charts import (
     create_electoral_college_regional_chart,
     create_win_probability_distribution_chart,
 )
+from src.presentation.story_acts.act7_predictive_forecast import _compute_simple_poll_average
 from src.transformations.schemas import (
     AbrangenciaEnum,
     MetodologiaEnum,
@@ -174,6 +176,59 @@ def test_point_in_time_no_future_leakage(
         assert c_clean.candidato == c_fut.candidato
         assert c_clean.voto_esperado == c_fut.voto_esperado
         assert c_clean.probabilidade_vitoria == c_fut.probabilidade_vitoria
+
+
+def test_publication_date_controls_prediction_and_display_average(
+    sample_historical_campaign_polls_2026: list[PesquisaEleitoralSchema],
+) -> None:
+    """Campo encerrado não torna a pesquisa disponível antes da divulgação."""
+    cutoff = date(2026, 9, 25)
+    election_date = date(2026, 10, 4)
+    base = polls_available_at_cutoff(sample_historical_campaign_polls_2026, cutoff)
+    delayed = base[0].model_copy(
+        update={
+            "data_inicio_campo": date(2026, 9, 23),
+            "data_fim_campo": date(2026, 9, 24),
+            "data_divulgacao": date(2026, 9, 26),
+            "votos_validos": {"Lula": 99.0, "Flávio Bolsonaro": 1.0},
+        }
+    )
+    published = delayed.model_copy(update={"data_divulgacao": cutoff})
+    assert delayed not in polls_available_at_cutoff([delayed], cutoff)
+    assert published in polls_available_at_cutoff([published], cutoff)
+    with pytest.raises(ValueError, match="Nenhuma pesquisa disponível"):
+        predict_election_outcome([delayed], election_date, cutoff)
+
+    before = predict_election_outcome(base, election_date, cutoff)
+    after = predict_election_outcome([*base, delayed], election_date, cutoff)
+    assert before.n_pesquisas_utilizadas == after.n_pesquisas_utilizadas
+    assert before.candidatos == after.candidatos
+    candidates = [c.candidato for c in before.candidatos]
+    assert _compute_simple_poll_average(base, cutoff, candidates) == _compute_simple_poll_average(
+        [*base, delayed], cutoff, candidates
+    )
+    assert (
+        predict_election_outcome([*base, published], election_date, cutoff).n_pesquisas_utilizadas
+        == len(base) + 1
+    )
+
+
+def test_backtest_ignores_unpublished_polls_for_model_and_baseline() -> None:
+    tse, _, polls = get_election_dataset(2026, 1, include_subnational=True)
+    election_date = get_election_date(2026, 1)
+    delayed = polls[0].model_copy(
+        update={
+            "data_inicio_campo": date(2026, 9, 24),
+            "data_fim_campo": date(2026, 9, 25),
+            "data_divulgacao": date(2026, 10, 4),
+            "votos_validos": {"Lula": 99.0, "Flávio Bolsonaro": 1.0},
+        }
+    )
+    kwargs = {"tse_result": tse, "election_date": election_date, "horizons_days": (7, 1)}
+    original = run_point_in_time_backtest(polls, **kwargs)
+    with_delayed = run_point_in_time_backtest([*polls, delayed], **kwargs)
+    assert original.equals(with_delayed)
+    assert run_point_in_time_backtest([delayed], **kwargs).is_empty()
 
 
 def test_predict_election_outcome_empty_raises() -> None:

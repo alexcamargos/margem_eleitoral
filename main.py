@@ -10,12 +10,6 @@ from src.presentation.app import run
 def main() -> None:
     """Executa a aplicação interativa Streamlit.
 
-    Args:
-        None.
-
-    Returns:
-        None.
-
     Raises:
         SystemExit: Ao finalizar a execução do servidor Streamlit.
     """

@@ -39,12 +39,6 @@ def format_header(title: str) -> None:
 
     Args:
         title: Título do bloco informativo.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     print("\n" + "=" * 70)
     print(f" {title}")
@@ -56,12 +50,6 @@ def cmd_status(args: argparse.Namespace) -> None:
 
     Args:
         args: Argumentos parseados do terminal (ano, turno).
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     year = int(args.year)
     turno = int(args.turno)
@@ -117,12 +105,6 @@ def cmd_audit(args: argparse.Namespace) -> None:
 
     Args:
         args: Argumentos parseados do terminal (ano).
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     year = int(args.year)
     format_header(f"Auditoria Técnica e Validação Cruzada TSE ({year})")
@@ -152,12 +134,6 @@ def cmd_sync(args: argparse.Namespace) -> None:
 
     Args:
         args: Argumentos parseados do terminal (ano, force, feed_url, official, turno).
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     year = int(args.year)
     if getattr(args, "official", False):
@@ -226,12 +202,6 @@ def cmd_add_poll(args: argparse.Namespace) -> None:
 
     Args:
         args: Argumentos parseados com os dados da pesquisa (registro, instituto, datas, votos, etc).
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     year = int(args.year)
     turno = int(args.turno)
@@ -364,12 +334,6 @@ def cmd_process(args: argparse.Namespace) -> None:
 
     Args:
         args: Argumentos parseados do terminal (ano, turno).
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     year = int(args.year)
     turno = int(args.turno)
@@ -387,12 +351,6 @@ def cmd_predict(args: argparse.Namespace) -> None:
 
     Args:
         args: Argumentos com ano, turno, data de corte e opções de simulação.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     year = int(args.year)
     turno = int(args.turno)
@@ -513,14 +471,8 @@ def cmd_predict(args: argparse.Namespace) -> None:
 def build_parser() -> argparse.ArgumentParser:
     """Constrói a árvore de subcomandos do utilitário CLI.
 
-    Args:
-        None.
-
     Returns:
         argparse.ArgumentParser: Parser configurado com os subcomandos.
-
-    Raises:
-        None.
     """
     parser = argparse.ArgumentParser(
         prog="margem",
@@ -694,12 +646,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     """Função principal de despacho CLI do terminal.
-
-    Args:
-        None.
-
-    Returns:
-        None.
 
     Raises:
         SystemExit: Em caso de argumentos inválidos ou falhas de execução.

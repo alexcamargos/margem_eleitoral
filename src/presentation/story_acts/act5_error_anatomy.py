@@ -1,4 +1,4 @@
-"""Ato 5: Anatomia do Erro e Auditoria (Painel de Desempenho de Pesquisas).
+"""Ato 4 (módulo act5): Anatomia do Erro e Auditoria (Painel de Desempenho de Pesquisas).
 
 Implementa a visualização refinada em duas camadas complementares:
 1. Camada de Impacto Eleitoral & Decisão Pública: Erro Ponderado multivariado (D, F, X)
@@ -208,11 +208,11 @@ def render_act5(
             """
             <div style="background-color: #1A202C; border-left: 4px solid #F59E0B; padding: 18px 20px; border-radius: 8px; margin-top: 15px; margin-bottom: 25px;">
                 <div style="color: #FBBF24; font-weight: 700; font-size: 15px; margin-bottom: 6px;">
-                    ⏳ Aguardando Totalização Oficial das Urnas pelo TSE (25/10/2026)
+                    ⏳ Aguardando Totalização Oficial das Urnas pelo TSE
                 </div>
                 <div style="color: #E2E8F0; font-size: 13.5px; line-height: 1.6;">
                     O cálculo do <b>Erro Ponderado (EP)</b>, métricas consagradas da WAPOR/AAPOR (Mosteller $M_3$, $M_5$ e Log-Odds $A$)
-                    e a <b>Faixa do Acaso ($P_{90}$)</b> via Monte Carlo requerem o fechamento e totalização da apuração pelo TSE.<br>
+                    e a <b>Faixa do Acaso ($P_{90}$)</b> via Monte Carlo requerem o fechamento e carregamento da apuração oficial pelo TSE.<br>
                     Durante a fase de campanha ativa, as discrepâncias empíricas e inclinações de cada instituto são modeladas no
                     <b>Ato 6 (Previsão Preditiva)</b>, com os institutos sendo ponderados pelo histórico apurado no 1º Turno.
                 </div>
@@ -239,7 +239,7 @@ def render_act5(
 
     if not eve_polls:
         st.info(
-            "Nenhuma pesquisa eleitoral foi realizada na janela de véspera (<= 72h) para este pleito."
+            "Nenhuma pesquisa eleitoral foi realizada na janela de véspera (<= 3 dias) para este pleito."
         )
         return
 

@@ -1,4 +1,4 @@
-"""Ato 4: A Prova dos Fatos (Pesquisas de Véspera vs. Urna).
+"""Ato 3 (módulo act4): A Prova dos Fatos (Pesquisas de Véspera vs. Urna).
 
 Apresenta o confronto formal entre as últimas estimativas divulgadas e a apuração
 oficial do TSE por meio do Forest Plot e medição da Taxa de Cobertura Empírica.
@@ -20,10 +20,10 @@ def render_act4(
     eve_polls: Sequence[PesquisaEleitoralSchema],
     tse_result: ResultadoOficialTSESchema | None,
 ) -> None:
-    """Renderiza a narrativa e os componentes do Forest Plot no Ato 4.
+    """Renderiza a narrativa e os componentes do Forest Plot no Ato 3.
 
     Args:
-        eve_polls: Lista das pesquisas que cumpriram o critério de véspera (<= 72h).
+        eve_polls: Lista das pesquisas que cumpriram o critério de véspera (<= 3 dias).
         tse_result: Resultado oficial apurado pelo TSE (ou None/pendente se eleição em andamento).
 
     Returns:
@@ -39,13 +39,12 @@ def render_act4(
             """
             <div style="background-color: #1A202C; border-left: 4px solid #F59E0B; padding: 18px 20px; border-radius: 8px; margin-top: 15px; margin-bottom: 25px;">
                 <div style="color: #FBBF24; font-weight: 700; font-size: 15px; margin-bottom: 6px;">
-                    ⏳ Aguardando Totalização Oficial das Urnas pelo TSE (25/10/2026)
+                    ⏳ Aguardando Totalização Oficial das Urnas pelo TSE
                 </div>
                 <div style="color: #E2E8F0; font-size: 13.5px; line-height: 1.6;">
                     O <b>Forest Plot</b> e o teste de cobertura nominal de 95% confrontam diretamente as estimativas de véspera
                     contra os votos válidos reais apurados nas urnas eletrônicas.<br>
-                    Como o pleito do 2º Turno ainda está em andamento, esta auditoria formal será liberada imediatamente após
-                    a divulgação dos boletins de urna pelo TSE.<br>
+                    Quando a apuração oficial deste pleito estiver concluída e carregada pelo sistema, esta auditoria será exibida aqui.<br>
                     Para acompanhar o cenário dinâmico atual e as projeções probabilísticas, consulte o
                     <b>Ato 1 (Agregador Dinâmico)</b> e o <b>Ato 6 (Modelo Preditivo / Nowcasting)</b>.
                 </div>
@@ -57,12 +56,12 @@ def render_act4(
 
     st.markdown(
         """
-        > *“Apenas as pesquisas finalizadas a no máximo 72 horas antes da abertura das urnas "
-        têm validade para confronto formal com o resultado oficial.”*
+        > *“Apenas as pesquisas com fim de campo entre três dias antes e o próprio dia da votação
+        integram o confronto de véspera com o resultado oficial.”*
 
-        Pesquisas anteriores a 72h capturam intenções antes da consolidação final e de movimentações
+        Pesquisas anteriores aos três últimos dias capturam intenções antes da consolidação final e de movimentações
         tardias de voto útil (*late swing*). Abaixo, cada instituto é submetido ao teste de cobertura
-        nominal de 95% corrigido pelo **efeito de delineamento ($deff = 1{,}35$)**.
+        nominal de 95% corrigido pelo **efeito de delineamento ($deff$) estimado de cada levantamento**.
         """
     )
 

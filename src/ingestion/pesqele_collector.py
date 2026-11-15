@@ -101,6 +101,10 @@ class PesqEleCollector(BaseElectionDataExtractor):
             ValueError: Se o ano for inválido.
         """
         super().__init__(year=year, raw_base_dir=raw_base_dir)
+        self.registry_raw_dir = (
+            Path(raw_base_dir) if raw_base_dir else self.raw_dir.parent / "compartilhado"
+        )
+        self.registry_raw_dir.mkdir(parents=True, exist_ok=True)
         self.normalizer = TaxonomyNormalizer()
 
     @classmethod
@@ -179,7 +183,7 @@ class PesqEleCollector(BaseElectionDataExtractor):
         """Baixa o arquivo ZIP oficial de registros de pesquisas eleitorais do TSE.
 
         Consome o CDN de Dados Abertos do TSE (pesquisa_eleitoral_{year}.zip), extrai
-        o arquivo nacional pesquisa_eleitoral_{year}_BRASIL.csv e armazena em data/raw/{year}/.
+        o arquivo nacional pesquisa_eleitoral_{year}_BRASIL.csv e armazena em data/raw/{year}/compartilhado/.
 
         Args:
             force: Se True, força novo download mesmo se o arquivo já existir.
@@ -191,7 +195,7 @@ class PesqEleCollector(BaseElectionDataExtractor):
             httpx.HTTPError: Se houver falha de rede ou timeout durante o download.
             FileNotFoundError: Se o arquivo esperado não constar dentro do pacote ZIP do TSE.
         """
-        target_csv = self.raw_dir / f"tse_pesqele_registros_{self.year}.csv"
+        target_csv = self.registry_raw_dir / f"tse_pesqele_registros_{self.year}.csv"
         if target_csv.exists() and not force:
             return target_csv
 
@@ -229,7 +233,7 @@ class PesqEleCollector(BaseElectionDataExtractor):
         Raises:
             FileNotFoundError: Se o arquivo de registros brutos do TSE não estiver disponível.
         """
-        raw_csv = self.raw_dir / f"tse_pesqele_registros_{self.year}.csv"
+        raw_csv = self.registry_raw_dir / f"tse_pesqele_registros_{self.year}.csv"
         if not raw_csv.exists():
             try:
                 raw_csv = self.download_official_tse_pesqele_data()
@@ -313,7 +317,7 @@ class PesqEleCollector(BaseElectionDataExtractor):
         df = self.get_tse_registration_census()
         if dest_path is None:
             repo_root = Path(__file__).resolve().parent.parent.parent
-            processed_dir = repo_root / "data" / "processed"
+            processed_dir = repo_root / "data" / "processed" / str(self.year) / "presidente"
             processed_dir.mkdir(parents=True, exist_ok=True)
             dest_path = processed_dir / f"pesquisas_registradas_tse_{self.year}.parquet"
 
@@ -401,7 +405,7 @@ class PesqEleCollector(BaseElectionDataExtractor):
         if not raw_csv.exists():
             raise FileNotFoundError(
                 f"Arquivo de pesquisas publicadas não encontrado em: {raw_csv}. "
-                f"Certifique-se de que o arquivo bruto exista em data/raw/{self.year}/."
+                f"Certifique-se de que o arquivo bruto exista em data/raw/{self.year}/presidente/."
             )
 
         polls: list[PesquisaEleitoralSchema] = []
@@ -570,7 +574,7 @@ class PesqEleCollector(BaseElectionDataExtractor):
 
         Args:
             dest_path: Caminho opcional do arquivo Parquet de destino.
-                Se None, utiliza data/processed/pesquisas_{year}.parquet.
+                Se None, utiliza data/processed/{year}/presidente/pesquisas_{year}.parquet.
 
         Returns:
             Path: Caminho do arquivo Parquet gerado.
@@ -583,7 +587,7 @@ class PesqEleCollector(BaseElectionDataExtractor):
 
         if dest_path is None:
             repo_root = Path(__file__).resolve().parent.parent.parent
-            processed_dir = repo_root / "data" / "processed"
+            processed_dir = repo_root / "data" / "processed" / str(self.year) / "presidente"
             processed_dir.mkdir(parents=True, exist_ok=True)
             dest_path = processed_dir / f"pesquisas_{self.year}.parquet"
 

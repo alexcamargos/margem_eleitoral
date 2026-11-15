@@ -26,9 +26,6 @@ def create_trend_aggregator_chart(
 
     Returns:
         go.Figure: Gráfico Plotly configurado com fitas de incerteza.
-
-    Raises:
-        None.
     """
     fig = go.Figure()
 

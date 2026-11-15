@@ -23,17 +23,7 @@ from src.presentation.components.sensitivity_table_card import create_sensitivit
 
 
 def test_canonical_rules_definition() -> None:
-    """Valida se todas as 13 regras canônicas estão devidamente tipadas e descritas.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida se todas as 13 regras canônicas estão devidamente tipadas e descritas."""
     expected_codes = [
         "P",
         "S0",
@@ -56,17 +46,7 @@ def test_canonical_rules_definition() -> None:
 
 
 def test_parse_sensitivity_variants_from_feed_invariants() -> None:
-    """Verifica os invariantes matemáticos das 13 variantes extraídas do feed de 2026.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica os invariantes matemáticos das 13 variantes extraídas do feed de 2026."""
     repo_root = Path(__file__).resolve().parent.parent
     feed_path = (
         repo_root / "data" / "raw" / "2026" / "presidente" / "feed_pesquisas_publicadas_2026.json"
@@ -100,17 +80,7 @@ def test_parse_sensitivity_variants_from_feed_invariants() -> None:
 
 
 def test_synthesize_sensitivity_report_metrics() -> None:
-    """Valida as métricas agregadas de consenso e dispersão no relatório de sensibilidade.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida as métricas agregadas de consenso e dispersão no relatório de sensibilidade."""
     variants = compute_fallback_sensitivity_variants([])
     report = synthesize_sensitivity_report(variants, candidate_a="Lula", candidate_b="Flávio")
 
@@ -124,33 +94,13 @@ def test_synthesize_sensitivity_report_metrics() -> None:
 
 
 def test_synthesize_sensitivity_report_empty_raises() -> None:
-    """Garante que `synthesize_sensitivity_report` levanta ValueError se a lista for vazia.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Garante que `synthesize_sensitivity_report` levanta ValueError se a lista for vazia."""
     with pytest.raises(ValueError, match="não pode ser vazia"):
         synthesize_sensitivity_report([])
 
 
 def test_fallback_sensitivity_variants_values() -> None:
-    """Verifica que o fallback determinístico preserva os números canônicos da especificação.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que o fallback determinístico preserva os números canônicos da especificação."""
     variants = compute_fallback_sensitivity_variants([])
     var_dict = {v.codigo: v for v in variants}
 
@@ -178,17 +128,7 @@ def test_fallback_sensitivity_variants_values() -> None:
 
 
 def test_create_sensitivity_forest_plot() -> None:
-    """Verifica a geração do gráfico Plotly para as variantes e casos vazios.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica a geração do gráfico Plotly para as variantes e casos vazios."""
     variants = compute_fallback_sensitivity_variants([])
     fig = create_sensitivity_forest_plot(variants, candidate_a="Lula", candidate_b="Flávio")
 
@@ -203,16 +143,6 @@ def test_create_sensitivity_forest_plot() -> None:
 
 
 def test_parse_sensitivity_variants_empty_feed() -> None:
-    """Verifica que `parse_sensitivity_variants_from_feed` retorna lista vazia para feed nulo.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que `parse_sensitivity_variants_from_feed` retorna lista vazia para feed nulo."""
     res = parse_sensitivity_variants_from_feed({})
     assert res == []

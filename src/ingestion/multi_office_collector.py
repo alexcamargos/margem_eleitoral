@@ -75,9 +75,6 @@ class MultiOfficeCollector(BaseElectionDataExtractor):
         Args:
             raw_base_dir: Diretório base para arquivos brutos (default: data/raw).
             processed_base_dir: Diretório base para arquivos processados (default: data/processed).
-
-        Raises:
-            None.
         """
         super().__init__(year=2026, raw_base_dir=raw_base_dir)
         repo_root = Path(__file__).resolve().parent.parent.parent
@@ -98,9 +95,6 @@ class MultiOfficeCollector(BaseElectionDataExtractor):
 
         Returns:
             float: Valor numérico convertido.
-
-        Raises:
-            None.
         """
         if val is None:
             return default
@@ -123,9 +117,6 @@ class MultiOfficeCollector(BaseElectionDataExtractor):
 
         Returns:
             tuple[MetodologiaEnum, float]: Metodologia canônica e deff estimado.
-
-        Raises:
-            None.
         """
         m = (raw_method or "").strip().lower()
         inst = institute.strip().upper()
@@ -148,9 +139,6 @@ class MultiOfficeCollector(BaseElectionDataExtractor):
 
         Returns:
             float: Margem de erro teórica arredondada em uma casa decimal.
-
-        Raises:
-            None.
         """
         if sample_size <= 0:
             return 2.0
@@ -998,9 +986,6 @@ class MultiOfficeCollector(BaseElectionDataExtractor):
 
         Returns:
             dict[str, Any]: Relatório sintético com a volumetria e status de cada cargo e ciclo.
-
-        Raises:
-            None.
         """
         summary: dict[str, Any] = {}
 

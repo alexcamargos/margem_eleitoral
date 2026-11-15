@@ -127,9 +127,6 @@ class PesqEleCollector(BaseElectionDataExtractor):
 
         Returns:
             tuple[AbrangenciaEnum, str, str]: Tupla contendo (abrangencia, uf, regiao).
-
-        Raises:
-            None.
         """
         uf_clean = (sg_uf or "BR").strip().upper()
         if uf_clean != "BR" and uf_clean in cls.UF_TO_REGION:
@@ -223,9 +220,6 @@ class PesqEleCollector(BaseElectionDataExtractor):
         Filtra os levantamentos para o cargo de Presidente, normaliza o nome dos institutos,
         classifica a abrangência geográfica (Nacional, Estadual, Regional) e contabiliza a
         contagem total de pesquisas registradas por instituto.
-
-        Args:
-            None.
 
         Returns:
             pl.DataFrame: DataFrame contendo o censo oficial de pesquisas registradas no PesqEle.
@@ -348,9 +342,6 @@ class PesqEleCollector(BaseElectionDataExtractor):
                 - total_divergentes: Quantidade de pesquisas não localizadas no censo.
                 - taxa_conformidade: Proporção de pesquisas validadas (0.0 a 1.0).
                 - detalhes_divergencias: Lista com identificadores de pesquisas não encontradas.
-
-        Raises:
-            None.
         """
         if polls is None:
             polls = self.extract_and_transform()
@@ -388,9 +379,6 @@ class PesqEleCollector(BaseElectionDataExtractor):
 
     def extract_and_transform(self) -> list[PesquisaEleitoralSchema]:
         """Extrai, normaliza e valida as pesquisas registradas e publicadas do ano.
-
-        Args:
-            None.
 
         Returns:
             list[PesquisaEleitoralSchema]: Lista de pesquisas eleitorais validadas.

@@ -436,6 +436,15 @@ def _project_poll_to_national_space(
     return {c: (val / total) * 100.0 for c, val in raw_vals.items()}
 
 
+def polls_available_at_cutoff(
+    polls: Sequence[PesquisaEleitoralSchema], cutoff_date: date
+) -> list[PesquisaEleitoralSchema]:
+    """Retorna pesquisas divulgadas até o fim do dia de corte, inclusive."""
+    return [
+        p for p in polls if p.data_fim_campo <= cutoff_date and p.data_divulgacao <= cutoff_date
+    ]
+
+
 def compute_first_round_institute_calibration(
     t1_polls: Sequence[PesquisaEleitoralSchema],
     t1_official_result: ResultadoOficialTSESchema,
@@ -656,7 +665,7 @@ def predict_election_outcome(
 ) -> ElectionForecastResult:
     """Executa o Modelo Estado-Espaço Hierárquico Calibrado para prever o resultado eleitoral.
 
-    Integra pesquisas Nacionais, Estaduais e Regionais estritamente até `cutoff_date`
+    Integra pesquisas Nacionais, Estaduais e Regionais divulgadas até o fim de `cutoff_date`
     (sem vazamento de dados futuros), aplica ponderação de precisão amostral efetiva (n/deff),
     decaimento temporal exponencial, correção de House Effects intra-campanha, calibração
     pós-1º Turno, pós-estratificação pelo Colégio Eleitoral do TSE, extrapolação controlada
@@ -682,10 +691,10 @@ def predict_election_outcome(
     if effective_cutoff > election_date:
         effective_cutoff = election_date
 
-    eligible_polls = [p for p in polls if p.data_fim_campo <= effective_cutoff]
+    eligible_polls = polls_available_at_cutoff(polls, effective_cutoff)
     if not eligible_polls:
         raise ValueError(
-            f"Nenhuma pesquisa disponível com data_fim_campo <= {effective_cutoff.isoformat()}."
+            f"Nenhuma pesquisa disponível até o fim de {effective_cutoff.isoformat()}."
         )
 
     year = eligible_polls[0].ano
@@ -1073,7 +1082,7 @@ def run_point_in_time_backtest(
         tse_result: Resultado oficial consolidado pelo TSE.
         election_date: Data oficial da eleição.
         horizons_days: Sequência de horizontes em dias antes do pleito (default: 30, 21, 14, 7, 3, 1).
-        calibration_t1: Dicionário opcional de calibração pós-1º Turno.
+        calibration_t1: Calibração pós-1º Turno, que deve estar disponível em cada corte avaliado.
         config: Configuração opcional do modelo preditivo.
 
     Returns:
@@ -1098,7 +1107,7 @@ def run_point_in_time_backtest(
 
     for h in sorted(horizons_days, reverse=True):
         cutoff = election_date - timedelta(days=int(h))
-        eligible = [p for p in polls if p.data_fim_campo <= cutoff]
+        eligible = polls_available_at_cutoff(polls, cutoff)
         if not eligible:
             continue
 

@@ -185,17 +185,7 @@ def test_create_rejection_dumbbell_chart_empty_raises() -> None:
 
 
 def test_extract_latest_polls_by_institute() -> None:
-    """Verifica a deduplicação cronológica e a ordenação por grupos de veredito.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica a deduplicação cronológica e a ordenação por grupos de veredito."""
     feed = [
         # Mais recente de Quaest (Lula menos rejeitado)
         {
@@ -247,32 +237,12 @@ def test_extract_latest_polls_by_institute() -> None:
 
 
 def test_extract_latest_polls_by_institute_empty() -> None:
-    """Verifica que lista vazia de feed retorna lista vazia.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que lista vazia de feed retorna lista vazia."""
     assert extract_latest_polls_by_institute([]) == []
 
 
 def test_structure_rejection_metrics_second_round_2026() -> None:
-    """Verifica métricas consolidadas do 2º turno estruturadas para o dataset de 2026.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica métricas consolidadas do 2º turno estruturadas para o dataset de 2026."""
     dataset = get_rejection_dataset(2026)
     metrics = structure_rejection_metrics(dataset)
 
@@ -293,17 +263,7 @@ def test_structure_rejection_metrics_second_round_2026() -> None:
 
 
 def test_create_rejection_dumbbell_chart_options() -> None:
-    """Verifica renderização com customização de título e datas no rótulo vertical.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica renderização com customização de título e datas no rótulo vertical."""
     dataset = get_rejection_dataset(2026)
     feed_polls = dataset["segundo_turno"]["pesquisas_feed"]
     latest_polls = extract_latest_polls_by_institute(

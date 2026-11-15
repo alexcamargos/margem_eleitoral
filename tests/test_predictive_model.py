@@ -39,17 +39,7 @@ from src.transformations.schemas import (
 
 
 def test_geographic_scope_classification() -> None:
-    """Valida a classificação automática de escopo geográfico a partir do plano amostral do TSE.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a classificação automática de escopo geográfico a partir do plano amostral do TSE."""
     scope_nat, uf_nat, reg_nat = PesqEleCollector.classify_geographic_scope(
         plano_amostral="Amostra nacional estratificada por cotas nas 5 regiões do Brasil",
         dado_municipio="27 UFs",
@@ -88,17 +78,7 @@ def test_geographic_scope_classification() -> None:
 
 
 def test_predictive_model_config_loading() -> None:
-    """Verifica o carregamento de hiperparâmetros de `settings.yaml` e fallback seguro.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica o carregamento de hiperparâmetros de `settings.yaml` e fallback seguro."""
     cfg = PredictiveModelConfig.load_from_settings()
     assert cfg.n_simulations == 10000
     assert abs(sum(cfg.macro_region_weights.values()) - 1.0) < 1e-4
@@ -118,12 +98,6 @@ def test_predict_election_outcome_simplex_and_probabilities(
     Args:
         sample_eve_polls_2026: Fixture com pesquisas de véspera.
         sample_historical_campaign_polls_2026: Fixture com histórico de campanha.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     polls = sample_historical_campaign_polls_2026 + sample_eve_polls_2026
     election_date = date(2026, 10, 4)
@@ -156,12 +130,6 @@ def test_point_in_time_no_future_leakage(
     Args:
         sample_eve_polls_2026: Fixture com pesquisas de véspera.
         sample_historical_campaign_polls_2026: Fixture com histórico de campanha.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     base_polls = sample_historical_campaign_polls_2026 + sample_eve_polls_2026
     election_date = date(2026, 10, 4)
@@ -209,17 +177,7 @@ def test_point_in_time_no_future_leakage(
 
 
 def test_predict_election_outcome_empty_raises() -> None:
-    """Verifica que `predict_election_outcome` levanta ValueError se não houver pesquisas até o corte.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que `predict_election_outcome` levanta ValueError se não houver pesquisas até o corte."""
     with pytest.raises(ValueError, match="Nenhuma pesquisa disponível"):
         predict_election_outcome(
             polls=[],
@@ -229,17 +187,7 @@ def test_predict_election_outcome_empty_raises() -> None:
 
 
 def test_first_round_institute_calibration_weights() -> None:
-    """Verifica se a calibração pós-1º Turno atribui maior peso a institutos com menor erro EP_T1.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica se a calibração pós-1º Turno atribui maior peso a institutos com menor erro EP_T1."""
     tse_t1, _, polls_t1 = get_election_dataset(2026, 1, include_subnational=True)
     dt_t1 = get_election_date(2026, 1)
 
@@ -266,17 +214,7 @@ def test_first_round_institute_calibration_weights() -> None:
 
 
 def test_backtest_and_promotion_gates_2026_t1_and_t2() -> None:
-    """Executa o backtest real no 1º e 2º Turnos de 2026 e valida aprovação nos Quality Gates MLE.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Executa o backtest real no 1º e 2º Turnos de 2026 e valida aprovação nos Quality Gates MLE."""
     # 1º Turno de 2026 (com pesquisas Nacionais + Estaduais + Regionais)
     tse_26_t1, _, polls_26_t1 = get_election_dataset(2026, 1, include_subnational=True)
     dt_26_t1 = get_election_date(2026, 1)
@@ -331,17 +269,7 @@ def test_backtest_and_promotion_gates_2026_t1_and_t2() -> None:
 
 
 def test_predictive_charts_creation() -> None:
-    """Valida a construção dos 3 gráficos Plotly do Ato 6 com dados reais e casos vazios.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a construção dos 3 gráficos Plotly do Ato 6 com dados reais e casos vazios."""
     _, _, polls_26_t2 = get_election_dataset(2026, 2, include_subnational=True)
     dt_26_t2 = get_election_date(2026, 2)
 
@@ -394,17 +322,7 @@ def test_predictive_charts_creation() -> None:
 
 
 def test_zero_sum_regional_differentials_invariant() -> None:
-    """Garante que a soma ponderada dos diferenciais regionais pelo Colégio Eleitoral é estritamente nula.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Garante que a soma ponderada dos diferenciais regionais pelo Colégio Eleitoral é estritamente nula."""
     cfg = PredictiveModelConfig.load_from_settings()
     macro_w = cfg.macro_region_weights
 
@@ -438,17 +356,7 @@ def test_zero_sum_regional_differentials_invariant() -> None:
 
 
 def test_monte_carlo_simplex_variance_preservation() -> None:
-    """Verifica que o sorteio de Monte Carlo no simplex preserva o desvio padrão sem colapso por sqrt(2).
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que o sorteio de Monte Carlo no simplex preserva o desvio padrão sem colapso por sqrt(2)."""
     election_date = date(2026, 10, 25)
     poll_t2 = PesquisaEleitoralSchema(
         id_registro_tse="BR-00001/2026",
@@ -494,12 +402,6 @@ def test_momentum_at_election_day_is_zero(
     Args:
         sample_eve_polls_2026: Fixture com pesquisas de véspera.
         sample_historical_campaign_polls_2026: Fixture com histórico de campanha.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     polls = sample_historical_campaign_polls_2026 + sample_eve_polls_2026
     election_date = date(2026, 10, 4)
@@ -523,12 +425,6 @@ def test_second_round_strictly_two_candidates(
 
     Args:
         sample_eve_polls_2026: Fixture com pesquisas contendo múltiplos candidatos de 1º turno.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     election_date = date(2026, 10, 25)
     # Executa com turno=2 mesmo que as pesquisas contenham chaves de candidatos de 1º turno

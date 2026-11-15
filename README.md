@@ -2,14 +2,13 @@
 
 [![Python Version](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
 [![Package Manager](https://img.shields.io/badge/package%20manager-uv-blueviolet.svg)](https://docs.astral.sh/uv/)
-[![Test Suite](https://img.shields.io/badge/tests-186%20passed-success.svg)](https://pytest.org/)
-[![Coverage](https://img.shields.io/badge/coverage-87%25-brightgreen.svg)](https://pytest-cov.readthedocs.io/)
+[![Tests](https://img.shields.io/badge/tests-pytest-blue.svg)](https://pytest.org/)
 [![Code Style](https://img.shields.io/badge/code%20style-ruff-black.svg)](https://docs.astral.sh/ruff/)
-[![Standards](https://img.shields.io/badge/standards-WAPOR%20%7C%20AAPOR-orange.svg)](https://wapor.org/)
+[![Referências](https://img.shields.io/badge/referências-WAPOR%20%7C%20AAPOR-orange.svg)](docs/06_referencias_bibliograficas_e_normas.md)
 
 Aplicação analítica interativa de **Data Storytelling** em Python projetada para auditar tecnicamente as pesquisas de intenção de voto registradas no Tribunal Superior Eleitoral (TSE). Desenvolvida sob uma arquitetura modular extensível a múltiplos anos (2018, 2022 e 2026) e múltiplos cargos eletivos (Presidente, Governador e Senador), com suporte estrutural de expansão contínua para outros anos e pleitos futuros.
 
-O projeto confronta o ceticismo popular e narrativas conspiratórias de fraude eleitoral a partir de **testes formais de hipótese estatística**, medição do ***Total Survey Error* (TSE)**, cálculo da taxa de cobertura de intervalos de confiança com **efeito de delineamento ($deff$)** e modelagem contínua de tendências latentes do eleitorado.
+O projeto combina testes estatísticos, decomposição descritiva do *Total Survey Error*, cobertura de intervalos e modelos de tendências. A [WAPOR](https://wapor.org/) (*World Association for Public Opinion Research*) e a [AAPOR](https://aapor.org/) (*American Association for Public Opinion Research*) são referências para boas práticas e transparência na pesquisa de opinião. Diferenças entre pesquisa e apuração não identificam suas causas nem comprovam ou descartam fraude.
 
 ---
 
@@ -51,29 +50,30 @@ A análise de cada eleição é organizada em seis atos:
 5. **Ato 5: O Veredito Científico:**
    * Diagnóstico inferencial formal: Teste $t$ de Student pareado e Teste de Wilcoxon sobre os resíduos;
    * Decomposição formal do *Total Survey Error* (Groves et al.) em variância teórica, excesso de dispersão, voto útil de última hora (*late swing*) e resíduo estrutural;
-   * Parecer técnico demonstrando por que flutuações amostrais e abstenção diferencial explicam os dados sem qualquer evidência de fraude.
+   * Interpretação dos testes e das possíveis fontes de diferença, sem atribuição causal automática.
 6. **Ato 6: Modelo Preditivo & Previsão Eleitoral:**
    * Modelo de estado-espaço com pós-estratificação pelo Colégio Eleitoral do TSE e calibração empírica pós-1º Turno;
    * Simulação de Monte Carlo com caudas pesadas ($t$-Student, $\nu = 5$) para probabilidades de vitória e envelopes de 95%;
-   * Backtesting retroativo (*Point-in-Time*) com portões de qualidade MLE sem vazamento de dados futuros;
-   * Relatório com 13 variantes metodológicas na Análise de Sensibilidade e card de projeção Waterfall.
+   * Backtesting retroativo por fim de campo e portões de qualidade; a data de divulgação não é usada no corte;
+   * Painel de sensibilidade com 13 variantes provenientes de feed ou valores fixos de contingência, e card de projeção Waterfall.
 
 ---
 
 ## Invariantes Metodológicas e Princípios Científicos
 
-O projeto segue premissas estatísticas não-negociáveis respaldadas pelos padrões internacionais da WAPOR e AAPOR:
+A metodologia combina escolhas implementadas no projeto com referências da literatura e orientações de transparência da WAPOR e da AAPOR. A lista a seguir descreve os cálculos adotados; não constitui uma certificação de conformidade com os códigos dessas associações:
 
 1. **Regra de Conversão de Votos Válidos:**
    * Nunca compare intenções brutas (com brancos, nulos e indecisos) com a apuração da urna.
    * Toda pesquisa é convertida canonicamente antes de qualquer cálculo de erro:
-     $$\hat{p}_{v,i} = \frac{\hat{p}_i}{1 - \frac{\hat{p}_{\text{branco}} + \hat{p}_{\text{nulo}} + \hat{p}_{\text{indeciso}}}{100}}$$
-2. **Critério Rígido de Véspera ($\le 72$ horas):**
-   * Apenas pesquisas cujo campo encerrou a no máximo 72 horas antes da eleição são submetidas ao teste de véspera (*Forest Plot* e Erro Ponderado). Pesquisas anteriores pertencem exclusivamente à análise longitudinal de campanha.
+     $$\hat{p}_{v,i} = 100\frac{\hat{p}_i}{\sum_j \hat{p}_j}$$
+   * A normalização distribui proporcionalmente a parcela excluída entre os candidatos informados; candidatos ausentes podem afetar a comparação e o arredondamento pode deixar a soma diferente de 100%.
+2. **Critério de véspera:**
+   * Entram pesquisas com fim de campo entre três dias antes e o próprio dia da eleição, inclusive. O filtro usa datas, não horas, e pode incluir várias pesquisas do mesmo instituto. As anteriores integram a análise longitudinal.
 3. **Efeito de Delineamento ($deff$ de Kish):**
-   * As pesquisas brasileiras utilizam amostragem por cotas e conglomerados. O cálculo da variância incorpora o fator $deff \in [1{,}2; 1{,}5]$ (calibração padrão: $deff = 1{,}35$):
+   * O cálculo usa $deff$ assumido; a função de intervalos adota 1,3 por padrão e a simulação da auditoria usa 1,35:
      $$\text{Var}(\hat{p}) = deff \times \frac{\hat{p}(1 - \hat{p})}{n}$$
-4. **Métricas Padronizadas de Erro (WAPOR / AAPOR):**
+4. **Métricas de erro (Mosteller; Martin, Traugott e Mockabee):**
    * **Mosteller 3 ($M_3$):** Desvio absoluto do candidato líder: $|\hat{p}_{\text{líder}} - P_{\text{líder}}|$.
    * **Mosteller 5 ($M_5$):** Desvio da margem de vitória: $|(\hat{p}_1 - \hat{p}_2) - (P_1 - P_2)|$.
    * **Log-Odds de Viés ($A$):** $\ln \left( \frac{\hat{p}_1 / \hat{p}_2}{P_1 / P_2} \right)$ para testar assimetria direcional na razão de chances.
@@ -81,7 +81,7 @@ O projeto segue premissas estatísticas não-negociáveis respaldadas pelos padr
    $$EP = (1 - a) \times D + a \times F + 0{,}5 \times X$$
    onde $D$ é o erro nas margens com decaimento exponencial por competitividade, $F$ é o Eleitorado Fora do Lugar (Distância de Variação Total $L_1$ / Índice de Duncan) e $X$ é a penalização suave de fronteiras eleitorais.
 6. **Distribuição Nula via Simulação de Monte Carlo ($H_0$):**
-   * Sorteios multinomiais sobre o resultado oficial com tamanho efetivo $n_{\text{eff}} = n / deff$ ($10{.}000$ iterações) para estabelecer os percentis objetivos $P_{25}$, mediana $A_{50}$, $P_{75}$ e a **Faixa do Acaso ($P_{90}$)**.
+   * Sorteios multinomiais sobre o resultado oficial com $n_{\text{eff}} = \max(100, \operatorname{round}(n/deff))$ ($10{.}000$ iterações) para estabelecer os percentis objetivos $P_{25}$, mediana $A_{50}$, $P_{75}$ e a **Faixa do Acaso ($P_{90}$)**.
 7. **Gatekeeper Eleitoral e Blindagem Constitucional:**
    * Garantia formal de que no 2º Turno haja estritamente 2 candidatos ativos e que o somatório de votos totais, brancos/nulos e indecisos convirja para 100%.
 
@@ -127,22 +127,24 @@ margem_eleitoral/
 │   │   └── web_poll_extractor.py # Extrator e sincronizador de pesquisas web
 │   ├── presentation/            # Camada visual e storytelling
 │   │   ├── app.py               # Ponto de entrada Streamlit (Dark Theme)
-│   │   ├── components/          # Figuras Plotly, modais e cards executivos
-│   │   └── story_acts/          # Guia de amostragem e seis atos de análise
+│   │   ├── components/          # Figuras Plotly, modais, Waterfall, Sensibilidade e cards executivos
+│   │   └── story_acts/          # Guia de amostragem (act1) e seis atos de análise (act2 a act7)
 │   ├── transformations/         # Validação de contratos e normalização
 │   │   ├── gatekeeper.py        # Guardião de integridade e regras de 2º Turno
-│   │   ├── normalizer.py        # Harmonização taxonômica de nomes e métodos
+│   │   ├── normalizer.py        # Harmonização taxonômica de nomes e métodos (sem fonética)
 │   │   ├── schemas.py           # Contratos estritos Pydantic v2
 │   │   └── valid_votes.py       # Algoritmo de conversão para votos válidos
 │   └── cli.py                   # Interface de linha de comando (CLI margem)
-├── tests/                       # Suíte de 186 testes funcionais (pytest)
+├── tests/                       # Suíte de testes automatizados (pytest)
 ├── app.py                       # Wrapper de execução raiz do Streamlit
-├── get.py                       # Script CLI para raspagem multi-cargo
-├── pyproject.toml               # Configuração do projeto, scripts e dependências uv
+├── get.py                       # Script CLI para raspagem multi-cargo completa
+├── main.py                      # Script de entrada alternativo que executa src.presentation.app.run()
+├── pyproject.toml               # Configuração do projeto, scripts, dependências e linter ruff
+├── requirements.txt             # Exportação congelada das dependências de produção
 └── uv.lock                      # Trava determinística de dependências
 ```
 
-Em `data/raw/{ano}/{cargo}/` e `data/processed/{ano}/{cargo}/`, os cargos são `presidente`, `governador` e `senador`. O arquivo nacional bruto de registros PesqEle, que reúne vários cargos, fica em `data/raw/{ano}/compartilhado/`; o censo processado atual é filtrado para presidente. Os nomes dos arquivos preservam ano e turno para facilitar sua identificação fora da pasta.
+Em `data/raw/{ano}/{cargo}/` e `data/processed/{ano}/{cargo}/`, os cargos são `presidente`, `governador` e `senador`. O arquivo nacional bruto de registros PesqEle, que reúne vários cargos, fica em `data/raw/{ano}/compartilhado/`; o censo processado atual é filtrado para presidente em 2022 e 2026. Os resultados oficiais (`resultado_oficial_*.json`) existem atualmente apenas para `presidente` (2018, 2022 e 2026), e os arquivos de rejeição (`rejeicao_*.json`) cobrem apenas `presidente` em 2022 e 2026; `governador` e `senador` possuem apenas os arquivos `pesquisas_*.parquet`. Os nomes dos arquivos preservam ano e turno para facilitar sua identificação fora da pasta.
 
 
 ---
@@ -157,6 +159,7 @@ Em `data/raw/{ano}/{cargo}/` e `data/processed/{ano}/{cargo}/`, os cargos são `
 ```bash
 uv sync --extra dev
 ```
+*(No `pyproject.toml`, o extra `dev` instala `pytest`, `pytest-mock`, `pytest-cov` e `ruff`; o grupo `[dependency-groups] dev` declara adicionalmente `playwright`.)*
 
 ### 3. Execução da Aplicação Interativa
 Disparo direto via script registrado:
@@ -168,7 +171,7 @@ Ou alternativamente:
 ```bash
 uv run app.py
 ```
-*(ou pelo comando tradicional: `uv run streamlit run src/presentation/app.py`)*
+*(ou pelos comandos: `uv run python main.py` e `uv run streamlit run src/presentation/app.py`)*
 
 ### 4. Utilização da Interface de Linha de Comando (CLI `margem`)
 O utilitário `margem` permite gerenciar e consultar dados eleitorais diretamente pelo terminal:
@@ -193,17 +196,17 @@ uv run margem add-poll --year 2026 --turno 2 --registro "BR-01115/2026" \
 # Executar pipeline completo de ETL para geração de arquivos Parquet
 uv run margem process --year 2026 --turno 2
 
-# Executar e ajustar modelos agregador e preditivo via terminal
-uv run margem predict --year 2026 --turno 2 --simulations 10000
+# Executar e ajustar modelos agregador e preditivo via terminal (padrão CLI: --tau 7.0)
+uv run margem predict --year 2026 --turno 2 --simulations 10000 --tau 14.0
 ```
 
-Para raspagem e sincronização multi-cargo em lote (Presidente, Governador e Senador):
+Para raspagem e sincronização multi-cargo em lote (o script aceita `--cargos` e `--anos` para registro em log e executa `run_full_sync()` para todos os cargos e ciclos configurados):
 ```bash
 uv run python get.py --cargos presidente governador senador --anos 2026 2022 2018
 ```
 
 ### 5. Execução dos Testes Automatizados e Cobertura
-O repositório conta com **186 testes unitários** e de integração, com **87% de cobertura global**:
+A suíte de testes unitários e de integração pode ser executada com cobertura:
 ```bash
 uv run pytest --cov=src --cov-report=term-missing tests/
 ```
@@ -220,13 +223,13 @@ uv run ruff check src/ tests/
 A documentação detalhada foi modularizada na pasta [`docs/`](docs/00_indice_geral.md):
 
 * [**Doc 00: Sumário e Mapa de Navegação**](docs/00_indice_geral.md) — Índice temático completo.
-* [**Doc 01: Visão Geral e Arquitetura de Software**](docs/01_visao_geral_e_arquitetura.md) — Princípios de SoC, contratos Pydantic v2, Polars, Gatekeeper e pipelines Parquet.
+* [**Doc 01: Visão Geral e Arquitetura de Software**](docs/01_visao_geral_e_arquitetura.md) — Princípios de SoC, contratos Pydantic v2, Polars/Pandas, Gatekeeper e pipelines Parquet.
 * [**Doc 02: Guia Estatístico para Não-Estatísticos**](docs/02_guia_estatistico_para_nao_estatisticos.md) — Explicações pedagógicas sem jargões: analogia do exame de sangue, margem de erro, votos válidos e $deff$.
 * [**Doc 03: Metodologia e Formulações Estatísticas**](docs/03_metodologia_e_formulacoes_estatisticas.md) — Deduções matemáticas exaustivas em LaTeX: Erro Ponderado, Agregador, Rejeição e Modelo Preditivo.
-* [**Doc 04: Framework de Total Survey Error (TSE)**](docs/04_framework_tse_total_survey_error.md) — Modelo de Groves et al. aplicado ao Brasil, abstenção diferencial e testes de hipótese antifraude.
-* [**Doc 05: Jornada de Storytelling e Interface**](docs/05_jornada_data_storytelling_e_interface.md) — Roteiro completo dos 7 Atos, componentes visuais em Plotly, dark mode e sincronização do 2º Turno.
+* [**Doc 04: Framework de Total Survey Error (TSE)**](docs/04_framework_tse_total_survey_error.md) — Modelo de Groves et al. aplicado ao Brasil, abstenção diferencial e testes de hipótese e limites de interpretação.
+* [**Doc 05: Jornada de Storytelling e Interface**](docs/05_jornada_data_storytelling_e_interface.md) — Roteiro do guia independente e dos 6 atos, componentes visuais em Plotly, dark mode e sincronização do 2º Turno.
 * [**Doc 06: Referências Bibliográficas e Normas**](docs/06_referencias_bibliograficas_e_normas.md) — Normas WAPOR/AAPOR, legislação do TSE e bibliografia científica seminal (Mosteller, Kish, Groves, Gelman, Silver).
-* [**Doc 07: Guia de Engenharia e Reprodução**](docs/07_guia_de_desenvolvimento_e_reproducao.md) — Manual prático de operação, testes, matriz de cobertura com 186 testes, linters e pipelines de dados.
+* [**Doc 07: Guia de Engenharia e Reprodução**](docs/07_guia_de_desenvolvimento_e_reproducao.md) — Manual prático de operação, testes, instruções de cobertura, linters e pipelines de dados.
 
 ---
 
@@ -238,4 +241,4 @@ A documentação detalhada foi modularizada na pasta [`docs/`](docs/00_indice_ge
 * **Martin, E. A., Traugott, M. W., & Mockabee, S. T. (2005).** "A Review and Proposal for a New Measure of Poll Accuracy". *Public Opinion Quarterly*, 69(4), 542–569.
 * **Biemer, P. P. (2010).** "Total Survey Error: Design, Implementation, and Evaluation". *Public Opinion Quarterly*, 74(5), 817–848.
 * **Silver, N. (2012).** *The Signal and the Noise*. Penguin Press.
-* **WAPOR / AAPOR (2021).** *Codes of Professional Ethics and Polling Standards*.
+* **WAPOR / AAPOR.** Códigos de ética e boas práticas para pesquisa de opinião; versões e links na [bibliografia](docs/06_referencias_bibliograficas_e_normas.md).

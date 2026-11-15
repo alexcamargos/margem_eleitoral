@@ -55,17 +55,7 @@ def test_run_coverage_binomial_test() -> None:
 
 
 def test_decompose_total_survey_error() -> None:
-    """Valida a decomposição do Total Survey Error (TSE) sem dados pré-véspera.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a decomposição do Total Survey Error (TSE) sem dados pré-véspera."""
     p_hats = [47.0, 48.0, 49.0, 48.5, 47.5]
     p_true = 48.43
     ns = [2000, 2500, 3000, 2000, 3500]
@@ -85,17 +75,7 @@ def test_decompose_total_survey_error() -> None:
 
 
 def test_decompose_total_survey_error_with_late_swing() -> None:
-    """Valida a decomposição do Total Survey Error com isolamento de late swing.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a decomposição do Total Survey Error com isolamento de late swing."""
     p_hats_eve = [47.0, 51.0, 48.0, 52.0]  # média = 49.5, var empírica ~ 5.67 > var teórica ~ 1.62
     p_true = 48.43
     ns = [2000, 2000, 2000, 2000]
@@ -121,9 +101,6 @@ def _make_dummy_poll(poll_id: str, end_date: date, p_cand: float) -> PesquisaEle
 
     Returns:
         PesquisaEleitoralSchema: Objeto validado com os campos mínimos.
-
-    Raises:
-        None.
     """
     return PesquisaEleitoralSchema(
         id_registro_tse=poll_id,
@@ -145,17 +122,7 @@ def _make_dummy_poll(poll_id: str, end_date: date, p_cand: float) -> PesquisaEle
 
 
 def test_extract_pre_eve_estimates_standard_window() -> None:
-    """Verifica que pesquisas dentro da janela padrão de 7 dias são capturadas.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que pesquisas dentro da janela padrão de 7 dias são capturadas."""
     eve_polls = [_make_dummy_poll("BR-00001/2026", date(2026, 10, 2), 48.0)]
     pre_poll = _make_dummy_poll("BR-00002/2026", date(2026, 9, 28), 46.5)  # 4 dias antes
     all_polls = [pre_poll] + eve_polls
@@ -166,17 +133,7 @@ def test_extract_pre_eve_estimates_standard_window() -> None:
 
 
 def test_extract_pre_eve_estimates_extended_window() -> None:
-    """Verifica a expansão dinâmica para até 14 dias quando a janela de 7 dias está vazia.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica a expansão dinâmica para até 14 dias quando a janela de 7 dias está vazia."""
     eve_polls = [_make_dummy_poll("BR-00001/2026", date(2026, 10, 2), 48.0)]
     pre_poll = _make_dummy_poll("BR-00002/2026", date(2026, 9, 20), 45.0)  # 12 dias antes
     all_polls = [pre_poll] + eve_polls
@@ -187,17 +144,7 @@ def test_extract_pre_eve_estimates_extended_window() -> None:
 
 
 def test_extract_pre_eve_estimates_empty() -> None:
-    """Verifica retorno vazio e None quando não há pesquisas na janela de até 14 dias.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica retorno vazio e None quando não há pesquisas na janela de até 14 dias."""
     eve_polls = [_make_dummy_poll("BR-00001/2026", date(2026, 10, 2), 48.0)]
     old_poll = _make_dummy_poll("BR-00002/2026", date(2026, 9, 10), 42.0)  # 22 dias antes
     all_polls = [old_poll] + eve_polls
@@ -209,12 +156,6 @@ def test_extract_pre_eve_estimates_empty() -> None:
 
 def test_extract_pre_eve_estimates_invalid_window_raises() -> None:
     """Verifica que parâmetros de janela temporal inválidos levantam ValueError.
-
-    Args:
-        None.
-
-    Returns:
-        None.
 
     Raises:
         ValueError: Esperado na validação de limites temporais.
@@ -229,17 +170,7 @@ def test_extract_pre_eve_estimates_invalid_window_raises() -> None:
 
 
 def test_decompose_total_survey_error_empty_series_returns_none() -> None:
-    """Verifica que passing lista vazia de pré-véspera resulta em late_swing_variance None.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica que passing lista vazia de pré-véspera resulta em late_swing_variance None."""
     p_hats = [47.0, 48.0, 49.0]
     p_true = 48.43
     ns = [2000, 2000, 2000]

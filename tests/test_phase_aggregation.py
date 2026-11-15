@@ -15,17 +15,7 @@ from src.transformations.schemas import MetodologiaEnum, PesquisaEleitoralSchema
 
 
 def test_compute_phase_aggregation_metrics_empty() -> None:
-    """Verifica o retorno estruturado quando a lista de pesquisas está vazia.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica o retorno estruturado quando a lista de pesquisas está vazia."""
     summaries_t1 = compute_phase_aggregation_metrics(
         polls=[],
         candidates=["Lula", "Flávio Bolsonaro"],
@@ -55,12 +45,6 @@ def test_compute_phase_aggregation_metrics_t1(
 
     Args:
         sample_eve_polls_2026: Fixture de pesquisas de véspera de 2026.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     # Cria pesquisas distribuídas entre Julho, Agosto e Setembro/Outubro
     jul_poll = PesquisaEleitoralSchema(
@@ -139,17 +123,7 @@ def test_compute_phase_aggregation_metrics_t1(
 
 
 def test_compute_phase_aggregation_metrics_t2() -> None:
-    """Verifica a adaptação do cálculo para a divisão de 3 semanas no 2º Turno.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica a adaptação do cálculo para a divisão de 3 semanas no 2º Turno."""
     # 2º Turno de 2026: T1 em 04/10/2026, T2 em 25/10/2026
     # Semana 1: 05/10 a 11/10
     # Semana 2: 12/10 a 18/10
@@ -234,17 +208,7 @@ def test_compute_phase_aggregation_metrics_t2() -> None:
 
 
 def test_compute_phase_aggregation_metrics_real_dataset() -> None:
-    """Valida o cálculo com dados reais carregados de 2026 e 2022.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida o cálculo com dados reais carregados de 2026 e 2022."""
     from src.ingestion.data_loader import get_election_dataset
 
     # 2026 T1
@@ -274,17 +238,7 @@ def test_compute_phase_aggregation_metrics_real_dataset() -> None:
 
 
 def test_create_phases_comparison_chart() -> None:
-    """Verifica a geração da figura Plotly com dois subplots e múltiplos candidatos.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica a geração da figura Plotly com dois subplots e múltiplos candidatos."""
     _, _, polls = get_election_dataset(2026, 1)
     candidates = ["Lula", "Flávio Bolsonaro"]
     summaries = compute_phase_aggregation_metrics(

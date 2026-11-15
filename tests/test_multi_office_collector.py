@@ -1,8 +1,11 @@
 """Testes unitários para o coletor multi-ano e multi-cargo de pesquisas eleitorais."""
 
+import http.client
+import logging
 from datetime import date
 from pathlib import Path
 
+import pytest
 from pytest_mock import MockerFixture
 
 from src.ingestion.multi_office_collector import MultiOfficeCollector
@@ -301,3 +304,51 @@ def test_collect_senado_2026_mocked(mocker: MockerFixture, tmp_path: Path) -> No
     assert p.uf == "MG"
     assert p.regiao == "SE"
     assert p.percentual_indecisos == 15.0
+
+
+def test_run_full_sync_records_specific_errors_and_logs(
+    mocker: MockerFixture, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Verifica isolamento de falhas esperadas por etapa com registro explícito do tipo de erro."""
+    collector = MultiOfficeCollector(
+        raw_base_dir=tmp_path / "raw", processed_base_dir=tmp_path / "proc"
+    )
+    mocker.patch.object(
+        collector,
+        "collect_presidente_2026",
+        side_effect=http.client.IncompleteRead(b"partial"),
+    )
+    mocker.patch.object(
+        collector, "collect_governadores_2026", side_effect=ValueError("payload inválido")
+    )
+    mocker.patch.object(collector, "collect_senado_2026", side_effect=OSError("timeout de rede"))
+    mocker.patch.object(collector, "collect_nexo_2022", side_effect=KeyError("coluna ausente"))
+    mocker.patch.object(
+        collector,
+        "collect_historical_desempenho",
+        side_effect=ValueError("window.DS_ALL ausente"),
+    )
+
+    with caplog.at_level(logging.ERROR, logger="src.ingestion.multi_office_collector"):
+        summary = collector.run_full_sync()
+
+    assert summary["presidente_2026"]["status"].startswith("ERRO: IncompleteRead:")
+    assert summary["governador_2026"]["status"] == "ERRO: ValueError: payload inválido"
+    assert summary["senado_2026"]["status"] == "ERRO: OSError: timeout de rede"
+    assert summary["presidente_2022"]["status"].startswith("ERRO: KeyError:")
+    assert summary["historico_multicargo"]["status"] == "ERRO: ValueError: window.DS_ALL ausente"
+    assert "Falha na sincronização da etapa 'presidente_2026'" in caplog.text
+    assert "Falha na sincronização da etapa 'historico_multicargo'" in caplog.text
+
+
+def test_run_full_sync_propagates_unexpected_error(mocker: MockerFixture, tmp_path: Path) -> None:
+    """Garante que erros não tratados de programação não sejam engolidos no run_full_sync."""
+    collector = MultiOfficeCollector(
+        raw_base_dir=tmp_path / "raw", processed_base_dir=tmp_path / "proc"
+    )
+    mocker.patch.object(
+        collector, "collect_presidente_2026", side_effect=RuntimeError("falha interna")
+    )
+
+    with pytest.raises(RuntimeError, match="falha interna"):
+        collector.run_full_sync()

@@ -6,10 +6,13 @@ gerando datasets tabulares padronizados em CSV e Parquet de alta performance.
 """
 
 import csv
+import http.client
 import json
+import logging
 import math
 import re
 import urllib.request
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -25,6 +28,19 @@ from src.transformations.schemas import (
     TierFonteEnum,
 )
 from src.transformations.valid_votes import calculate_valid_votes
+
+logger = logging.getLogger(__name__)
+
+_SYNC_COLLECTION_ERRORS: tuple[type[Exception], ...] = (
+    http.client.HTTPException,
+    OSError,
+    csv.Error,
+    pl.exceptions.PolarsError,
+    ValueError,
+    KeyError,
+    TypeError,
+    AttributeError,
+)
 
 
 class MultiOfficeCollector(BaseElectionDataExtractor):
@@ -981,95 +997,80 @@ class MultiOfficeCollector(BaseElectionDataExtractor):
 
         return csv_path, parquet_path
 
+    def _run_office_sync_step(
+        self,
+        collect_fn: Callable[[], list[PesquisaEleitoralSchema]],
+        year: int,
+        cargo: str,
+        step_name: str,
+    ) -> dict[str, Any]:
+        """Executa e persiste uma etapa individual da sincronização multi-cargo.
+
+        Args:
+            collect_fn: Método coletor responsável por retornar as pesquisas do escopo.
+            year: Ano eleitoral de referência.
+            cargo: Cargo eletivo alvo ('PRESIDENTE', 'GOVERNADOR', 'SENADOR').
+            step_name: Identificador da etapa para registro em log.
+
+        Returns:
+            dict[str, Any]: Relatório de execução com volumetria e caminhos ou descrição do erro.
+        """
+        try:
+            polls = collect_fn()
+            csv_path, parquet_path = self.save_polls_to_csv_and_parquet(polls, year, cargo)
+            return {
+                "total": len(polls),
+                "csv": str(csv_path),
+                "parquet": str(parquet_path),
+                "status": "OK",
+            }
+        except _SYNC_COLLECTION_ERRORS as exc:
+            logger.exception("Falha na sincronização da etapa '%s'", step_name)
+            return {"status": f"ERRO: {type(exc).__name__}: {exc}"}
+
     def run_full_sync(self) -> dict[str, Any]:
         """Executa a sincronização completa de dados para Presidente, Governador e Senador.
 
         Returns:
             dict[str, Any]: Relatório sintético com a volumetria e status de cada cargo e ciclo.
         """
-        summary: dict[str, Any] = {}
+        sync_targets: tuple[
+            tuple[str, Callable[[], list[PesquisaEleitoralSchema]], int, str], ...
+        ] = (
+            ("presidente_2026", self.collect_presidente_2026, 2026, "PRESIDENTE"),
+            ("governador_2026", self.collect_governadores_2026, 2026, "GOVERNADOR"),
+            ("senado_2026", self.collect_senado_2026, 2026, "SENADOR"),
+            ("presidente_2022", self.collect_nexo_2022, 2022, "PRESIDENTE"),
+        )
+        summary: dict[str, Any] = {
+            step_name: self._run_office_sync_step(
+                collect_fn=collect_fn,
+                year=year,
+                cargo=cargo,
+                step_name=step_name,
+            )
+            for step_name, collect_fn, year, cargo in sync_targets
+        }
 
-        # 1. Presidente 2026
-        try:
-            p_2026 = self.collect_presidente_2026()
-            csv_p26, parq_p26 = self.save_polls_to_csv_and_parquet(p_2026, 2026, "PRESIDENTE")
-            summary["presidente_2026"] = {
-                "total": len(p_2026),
-                "csv": str(csv_p26),
-                "parquet": str(parq_p26),
-                "status": "OK",
-            }
-        except Exception as e:
-            summary["presidente_2026"] = {"status": f"ERRO: {e}"}
-
-        # 2. Governador 2026
-        try:
-            gov_2026 = self.collect_governadores_2026()
-            csv_gov26, parq_gov26 = self.save_polls_to_csv_and_parquet(gov_2026, 2026, "GOVERNADOR")
-            summary["governador_2026"] = {
-                "total": len(gov_2026),
-                "csv": str(csv_gov26),
-                "parquet": str(parq_gov26),
-                "status": "OK",
-            }
-        except Exception as e:
-            summary["governador_2026"] = {"status": f"ERRO: {e}"}
-
-        # 3. Senado 2026
-        try:
-            sen_2026 = self.collect_senado_2026()
-            csv_sen26, parq_sen26 = self.save_polls_to_csv_and_parquet(sen_2026, 2026, "SENADOR")
-            summary["senado_2026"] = {
-                "total": len(sen_2026),
-                "csv": str(csv_sen26),
-                "parquet": str(parq_sen26),
-                "status": "OK",
-            }
-        except Exception as e:
-            summary["senado_2026"] = {"status": f"ERRO: {e}"}
-
-        # 4. Presidente 2022 (Nexo + Desempenho)
-        try:
-            p_2022 = self.collect_nexo_2022()
-            csv_p22, parq_p22 = self.save_polls_to_csv_and_parquet(p_2022, 2022, "PRESIDENTE")
-            summary["presidente_2022"] = {
-                "total": len(p_2022),
-                "csv": str(csv_p22),
-                "parquet": str(parq_p22),
-                "status": "OK",
-            }
-        except Exception as e:
-            summary["presidente_2022"] = {"status": f"ERRO: {e}"}
-
-        # 5. Série Histórica (2022 e 2018 para Governadores e Senado)
+        # Série Histórica (2022 e 2018 para Governadores e Senado)
         try:
             hist_polls = self.collect_historical_desempenho(years=[2022, 2018])
-            gov_22 = [p for p in hist_polls if p.ano == 2022 and p.cargo == "GOVERNADOR"]
-            sen_22 = [p for p in hist_polls if p.ano == 2022 and p.cargo == "SENADOR"]
-            p_18 = [p for p in hist_polls if p.ano == 2018 and p.cargo == "PRESIDENTE"]
-            gov_18 = [p for p in hist_polls if p.ano == 2018 and p.cargo == "GOVERNADOR"]
-            sen_18 = [p for p in hist_polls if p.ano == 2018 and p.cargo == "SENADOR"]
-
-            if gov_22:
-                self.save_polls_to_csv_and_parquet(gov_22, 2022, "GOVERNADOR")
-            if sen_22:
-                self.save_polls_to_csv_and_parquet(sen_22, 2022, "SENADOR")
-            if p_18:
-                self.save_polls_to_csv_and_parquet(p_18, 2018, "PRESIDENTE")
-            if gov_18:
-                self.save_polls_to_csv_and_parquet(gov_18, 2018, "GOVERNADOR")
-            if sen_18:
-                self.save_polls_to_csv_and_parquet(sen_18, 2018, "SENADOR")
-
-            summary["historico_multicargo"] = {
-                "gov_2022": len(gov_22),
-                "sen_2022": len(sen_22),
-                "pres_2018": len(p_18),
-                "gov_2018": len(gov_18),
-                "sen_2018": len(sen_18),
-                "status": "OK",
-            }
-        except Exception as e:
-            summary["historico_multicargo"] = {"status": f"ERRO: {e}"}
+            historical_slices = (
+                ("gov_2022", 2022, "GOVERNADOR"),
+                ("sen_2022", 2022, "SENADOR"),
+                ("pres_2018", 2018, "PRESIDENTE"),
+                ("gov_2018", 2018, "GOVERNADOR"),
+                ("sen_2018", 2018, "SENADOR"),
+            )
+            hist_summary: dict[str, Any] = {"status": "OK"}
+            for slice_key, slice_year, slice_cargo in historical_slices:
+                filtered = [p for p in hist_polls if p.ano == slice_year and p.cargo == slice_cargo]
+                if filtered:
+                    self.save_polls_to_csv_and_parquet(filtered, slice_year, slice_cargo)
+                hist_summary[slice_key] = len(filtered)
+            summary["historico_multicargo"] = hist_summary
+        except _SYNC_COLLECTION_ERRORS as exc:
+            logger.exception("Falha na sincronização da etapa 'historico_multicargo'")
+            summary["historico_multicargo"] = {"status": f"ERRO: {type(exc).__name__}: {exc}"}
 
         return summary

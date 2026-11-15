@@ -837,18 +837,23 @@ class MultiOfficeCollector(BaseElectionDataExtractor):
             raise ValueError(f"Lista de pesquisas vazia para {cargo} {year}.")
 
         # 1. Determina nomes de arquivo
-        raw_year_dir = self.raw_base_dir / str(year)
+        cargo_dir = {"PRESIDENTE": "presidente", "GOVERNADOR": "governador", "SENADOR": "senador"}[
+            cargo
+        ]
+        raw_year_dir = self.raw_base_dir / str(year) / cargo_dir
+        processed_year_dir = self.processed_dir / str(year) / cargo_dir
+        processed_year_dir.mkdir(parents=True, exist_ok=True)
         raw_year_dir.mkdir(parents=True, exist_ok=True)
 
         if cargo == "PRESIDENTE":
             csv_path = raw_year_dir / f"pesquisas_publicadas_{year}.csv"
-            parquet_path = self.processed_dir / f"pesquisas_{year}.parquet"
+            parquet_path = processed_year_dir / f"pesquisas_{year}.parquet"
         elif cargo == "GOVERNADOR":
             csv_path = raw_year_dir / f"pesquisas_governadores_{year}.csv"
-            parquet_path = self.processed_dir / f"pesquisas_governador_{year}.parquet"
+            parquet_path = processed_year_dir / f"pesquisas_governador_{year}.parquet"
         else:
             csv_path = raw_year_dir / f"pesquisas_senado_{year}.csv"
-            parquet_path = self.processed_dir / f"pesquisas_senado_{year}.parquet"
+            parquet_path = processed_year_dir / f"pesquisas_senado_{year}.parquet"
 
         # 2. Identifica todos os candidatos presentes no dataset
         all_cands: set[str] = set()

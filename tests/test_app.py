@@ -64,10 +64,10 @@ def test_main_render_flow(mocker: MockerFixture) -> None:
     mocker.patch("streamlit.markdown")
     mocker.patch("src.presentation.app.render_documentation_modal")
     mocker.patch("src.presentation.app.render_polls_modal")
-    mock_tabs = [mocker.MagicMock() for _ in range(7)]
+    mock_tabs = [mocker.MagicMock() for _ in range(6)]
     mocker.patch("streamlit.tabs", return_value=mock_tabs)
 
-    mocker.patch("src.presentation.app.render_act1")
+    mocker.patch("src.presentation.app.render_uncertainty_modal")
     mocker.patch("src.presentation.app.render_act2")
     mocker.patch("src.presentation.app.render_act3")
     mocker.patch("src.presentation.app.render_act4")
@@ -104,10 +104,10 @@ def test_main_polls_button_click(mocker: MockerFixture) -> None:
     mocker.patch("streamlit.markdown")
     mocker.patch("src.presentation.app.render_documentation_modal")
     mock_polls_modal = mocker.patch("src.presentation.app.render_polls_modal")
-    mock_tabs = [mocker.MagicMock() for _ in range(7)]
+    mock_tabs = [mocker.MagicMock() for _ in range(6)]
     mocker.patch("streamlit.tabs", return_value=mock_tabs)
 
-    mocker.patch("src.presentation.app.render_act1")
+    mocker.patch("src.presentation.app.render_uncertainty_modal")
     mocker.patch("src.presentation.app.render_act2")
     mocker.patch("src.presentation.app.render_act3")
     mocker.patch("src.presentation.app.render_act4")
@@ -220,9 +220,9 @@ def test_main_empty_polls_renders_notice_button(mocker: MockerFixture) -> None:
         return_value=(None, [], []),
     )
 
-    mock_tabs = [mocker.MagicMock() for _ in range(7)]
+    mock_tabs = [mocker.MagicMock() for _ in range(6)]
     mocker.patch("streamlit.tabs", return_value=mock_tabs)
-    mock_act1 = mocker.patch("src.presentation.app.render_act1")
+    mock_guide = mocker.patch("src.presentation.app.render_uncertainty_modal")
     mock_act2 = mocker.patch("src.presentation.app.render_act2")
     mock_hero = mocker.patch("src.presentation.app.render_executive_story_cards")
 
@@ -232,7 +232,33 @@ def test_main_empty_polls_renders_notice_button(mocker: MockerFixture) -> None:
     btn_labels = [call[0][0] for call in mock_btn.call_args_list if call[0]]
     assert "A gente não tem pesquisa agregada para esse cargo nesse estado" in btn_labels
 
-    # Confirma que o storytelling card executivo foi suprimido e o Ato 1 pedagógico renderizou
+    # O guia só é renderizado quando solicitado.
     mock_hero.assert_not_called()
-    mock_act1.assert_called_once()
+    mock_guide.assert_not_called()
     mock_act2.assert_not_called()
+
+
+def test_uncertainty_guide_opens_from_sidebar(mocker: MockerFixture) -> None:
+    """O guia independente abre pela barra lateral, inclusive sem pesquisas."""
+    mocker.patch("streamlit.set_page_config")
+    mocker.patch("streamlit.session_state", {"polls_synced_r2": True})
+    mocker.patch("streamlit.sidebar.markdown")
+    mocker.patch("streamlit.sidebar.selectbox", side_effect=[2026, "Senado", "PI"])
+    mocker.patch("streamlit.sidebar.radio", return_value="1º Turno (Turno Único)")
+    mocker.patch("streamlit.sidebar.button", side_effect=lambda label, **kwargs: "Como funcionam" in label)
+    mocker.patch("streamlit.button", return_value=False)
+    mocker.patch("streamlit.markdown")
+    mocker.patch("streamlit.info")
+    mocker.patch("streamlit.warning")
+    mocker.patch("src.presentation.app.get_election_dataset", return_value=(None, [], []))
+    tabs = mocker.patch("streamlit.tabs", return_value=[mocker.MagicMock() for _ in range(6)])
+    guide = mocker.patch("src.presentation.app.render_uncertainty_modal")
+    mocker.patch("src.presentation.app.render_act3")
+
+    main()
+
+    guide.assert_called_once_with()
+    labels = tabs.call_args.args[0]
+    assert len(labels) == 6
+    assert "Agregador Dinâmico (Ato 1)" in labels[0]
+    assert all("Incerteza" not in label for label in labels)

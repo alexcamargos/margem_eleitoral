@@ -214,9 +214,6 @@ def _load_extra_feed_metadata(year: int = 2026) -> dict[str, Any]:
 
     Returns:
         dict[str, Any]: Mapeamento de registros e coeficientes de calibração empírica.
-
-    Raises:
-        None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent.parent
     feed_path = (
@@ -267,9 +264,6 @@ def _format_field_period_pt(d_ini: date, d_fim: date) -> str:
 
     Returns:
         str: String formatada (ex.: 'campo de 16 a 20 de outubro').
-
-    Raises:
-        None.
     """
     if d_ini == d_fim:
         mes = MESES_PT.get(d_fim.month, f"mês {d_fim.month}")
@@ -293,9 +287,6 @@ def _format_site_since(adicionada_iso: str | None, data_div: date) -> str:
 
     Returns:
         str: String formatada (ex.: 'No site desde 21/10 às 07h00' ou 'Divulgada em 21/10').
-
-    Raises:
-        None.
     """
     if adicionada_iso:
         try:
@@ -317,9 +308,6 @@ def _clean_html_str(html_content: str) -> str:
 
     Returns:
         str: HTML sem recuos de quatro ou mais espaços no início de linhas.
-
-    Raises:
-        None.
     """
     return "\n".join(line.lstrip() for line in html_content.splitlines())
 
@@ -338,9 +326,6 @@ def _compute_poll_weights(
 
     Returns:
         dict[str, float]: Mapeamento do id_registro_tse para seu peso relativo em percentual (0 a 100).
-
-    Raises:
-        None.
     """
     if not polls:
         return {}
@@ -374,9 +359,6 @@ def _build_poll_card_html(
 
     Returns:
         str: Código HTML pronto para renderização via st.markdown.
-
-    Raises:
-        None.
     """
     pesquisas_by_tse = extra_feed_data.get("pesquisas_by_tse", {})
     vies_by_inst = extra_feed_data.get("vies_by_inst", {})
@@ -638,12 +620,6 @@ def render_polls_list_content(
         ano_eleicao: Ano do ciclo eleitoral (ex.: 2026, 2022).
         turno_num: Turno selecionado (1 ou 2).
         cargo: Cargo eletivo em auditoria (default: 'Presidente da República').
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     st.markdown(POLLS_MODAL_CSS, unsafe_allow_html=True)
 
@@ -775,12 +751,6 @@ if hasattr(st, "dialog"):
             ano_eleicao: Ano do ciclo eleitoral (ex.: 2026, 2022).
             turno_num: Turno selecionado (1 ou 2).
             cargo: Cargo eletivo em auditoria (default: 'Presidente da República').
-
-        Returns:
-            None.
-
-        Raises:
-            None.
         """
         render_polls_list_content(
             polls=polls,
@@ -804,12 +774,6 @@ else:
             ano_eleicao: Ano do ciclo eleitoral (ex.: 2026, 2022).
             turno_num: Turno selecionado (1 ou 2).
             cargo: Cargo eletivo em auditoria (default: 'Presidente da República').
-
-        Returns:
-            None.
-
-        Raises:
-            None.
         """
         render_polls_list_content(
             polls=polls,

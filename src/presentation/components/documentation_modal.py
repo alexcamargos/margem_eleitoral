@@ -9,17 +9,7 @@ import streamlit as st
 
 
 def render_documentation_content() -> None:
-    """Renderiza o conteúdo estruturado em duas abas do guia metodológico e estatístico.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Renderiza o conteúdo estruturado em duas abas do guia metodológico e estatístico."""
     tabs = st.tabs(
         [
             "Visão Estratégica e Decisões de Projeto (Não-Técnico)",
@@ -250,31 +240,11 @@ if hasattr(st, "dialog"):
 
     @st.dialog("Documentação e Metodologia do Projeto", width="large")
     def render_documentation_modal() -> None:
-        """Renderiza a janela modal interativa de consulta metodológica e estatística.
-
-        Args:
-            None.
-
-        Returns:
-            None.
-
-        Raises:
-            None.
-        """
+        """Renderiza a janela modal interativa de consulta metodológica e estatística."""
         render_documentation_content()
 
 else:
 
     def render_documentation_modal() -> None:
-        """Renderiza a janela modal interativa de consulta metodológica e estatística.
-
-        Args:
-            None.
-
-        Returns:
-            None.
-
-        Raises:
-            None.
-        """
+        """Renderiza a janela modal interativa de consulta metodológica e estatística."""
         render_documentation_content()

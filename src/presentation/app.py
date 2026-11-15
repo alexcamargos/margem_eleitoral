@@ -21,7 +21,7 @@ from src.ingestion.data_loader import (
 from src.presentation.components.documentation_modal import render_documentation_modal
 from src.presentation.components.executive_story_cards import render_executive_story_cards
 from src.presentation.components.polls_list_modal import render_polls_modal
-from src.presentation.story_acts.act1_uncertainty import render_act1
+from src.presentation.story_acts.act1_uncertainty import render_uncertainty_modal
 from src.presentation.story_acts.act2_election_film import render_act2
 from src.presentation.story_acts.act3_rejection import render_act3
 from src.presentation.story_acts.act4_eve_clash import render_act4
@@ -427,6 +427,12 @@ def main() -> None:
     st.sidebar.markdown("---")
     st.sidebar.markdown("### 📚 Guia e Auditoria")
     if st.sidebar.button(
+        "🔬 Como funcionam as pesquisas?",
+        width="stretch",
+        help="Explore a amostragem e a margem de erro no simulador interativo.",
+    ):
+        render_uncertainty_modal()
+    if st.sidebar.button(
         "🗳️ Consultar Pesquisas",
         width="stretch",
         help="Abre o painel com a lista detalhada e colapsável de todas as pesquisas analisadas no ciclo atual.",
@@ -616,23 +622,19 @@ def main() -> None:
             t1_election_date=t1_dt,
         )
 
-    # Navegação por Abas na sequência lógica e pedagógica dos Atos 1 a 7
+    # Navegação pelos seis atos de análise da eleição
     tabs = st.tabs(
         [
-            "🔬 Princípio da Incerteza (Ato 1)",
-            "📈 Agregador Dinâmico (Ato 2)",
-            "🚫 Quem é Menos Rejeitado? (Ato 3)",
-            "🎯 Forest Plot & Véspera (Ato 4)",
-            "📊 Desempenho & Auditoria (Ato 5)",
-            "⚖️ Veredito Científico (Ato 6)",
-            "🔮 Modelo Preditivo & Previsão (Ato 7)",
+            "📈 Agregador Dinâmico (Ato 1)",
+            "🚫 Quem é Menos Rejeitado? (Ato 2)",
+            "🎯 Forest Plot & Véspera (Ato 3)",
+            "📊 Desempenho & Auditoria (Ato 4)",
+            "⚖️ Veredito Científico (Ato 5)",
+            "🔮 Modelo Preditivo & Previsão (Ato 6)",
         ]
     )
 
     with tabs[0]:
-        render_act1()
-
-    with tabs[1]:
         if has_polls:
             render_act2(polls=all_polls)
         else:
@@ -647,10 +649,10 @@ def main() -> None:
                 "para traçar a trajetória longitudinal do Agregador Dinâmico."
             )
 
-    with tabs[2]:
+    with tabs[1]:
         render_act3(year=ano_eleicao, turno=turno_num, cargo=cargo_selecionado)
 
-    with tabs[3]:
+    with tabs[2]:
         if has_polls and eve_polls:
             render_act4(
                 eve_polls=eve_polls,
@@ -670,7 +672,7 @@ def main() -> None:
                 tse_result=tse_result,
             )
 
-    with tabs[4]:
+    with tabs[3]:
         if has_polls and eve_polls:
             render_act5(
                 eve_polls=eve_polls,
@@ -692,7 +694,7 @@ def main() -> None:
                 tse_result=tse_result,
             )
 
-    with tabs[5]:
+    with tabs[4]:
         if has_polls and eve_polls:
             render_act6(
                 eve_polls=eve_polls,
@@ -714,7 +716,7 @@ def main() -> None:
                 all_polls=all_polls,
             )
 
-    with tabs[6]:
+    with tabs[5]:
         if has_polls and multiscope_polls:
             if "pytest" not in sys.modules:
                 import importlib

@@ -79,14 +79,16 @@ def render_documentation_content() -> None:
 
             ---
 
-            ### Como Navegar pelos Sete Atos da Aplicação
-            1. **Ato 1 (O Princípio da Incerteza):** Entenda como a Lei dos Grandes Números e o Teorema Central do Limite permitem que 2.000 entrevistados representem 156 milhões de eleitores.
-            2. **Ato 2 (O Filme da Eleição):** Acompanhe a trajetória longitudinal no agregador dinâmico contínuo com decaimento exponencial e envelopes de incerteza de 80% e 95%.
-            3. **Ato 3 (Quem é Menos Rejeitado?):** Explore o termômetro de rejeição eleitoral em gráfico de halteres (Dumbbell Plot), cartões de liderança competitiva e cálculo do teto eleitoral teórico ($100\% - \text{Rejeição}$).
-            4. **Ato 4 (A Prova dos Fatos / Confronto de Véspera):** Visualize no Forest Plot se os intervalos de confiança dos institutos (ajustados com $deff$) cobriram a apuração oficial do TSE e confira a Taxa de Cobertura Empírica.
-            5. **Ato 5 (Anatomia do Erro e Auditoria):** Analise o Erro Ponderado multivariado ($EP = (1-a)D + aF + 0{,}5X$), a calibração sob a Faixa do Acaso ($P_{90}$) via Monte Carlo e o grid de inclinação longitudinal (*tilt*).
-            6. **Ato 6 (O Veredito Científico):** Veja a síntese dos testes inferenciais formais (teste $t$ pareado, Wilcoxon, ANOVA e decomposição de Total Survey Error de Groves et al.) demonstrando por que divergências refletem dinâmicas amostrais e não fraude.
-            7. **Ato 7 (Modelo Preditivo & Previsão Eleitoral):** Explore o Modelo Estado-Espaço Hierárquico Calibrado com pós-estratificação pelo Colégio Eleitoral do TSE, calibração empírica pós-1º Turno, simulação Monte Carlo ($t$-Student, $\nu=5$), projeção Waterfall e Análise de Sensibilidade com 13 variantes metodológicas.
+            ### Como navegar pela aplicação
+            O guia **Como funcionam as pesquisas?**, disponível na barra lateral, apresenta o princípio da incerteza e um simulador interativo de amostragem.
+
+            A análise de cada eleição está organizada em seis atos:
+            1. **Ato 1 (O Filme da Eleição):** Acompanhe a trajetória longitudinal no agregador dinâmico contínuo com decaimento exponencial e envelopes de incerteza de 80% e 95%.
+            2. **Ato 2 (Quem é Menos Rejeitado?):** Explore o termômetro de rejeição eleitoral em gráfico de halteres (Dumbbell Plot), cartões de liderança competitiva e cálculo do teto eleitoral teórico ($100\% - \text{Rejeição}$).
+            3. **Ato 3 (A Prova dos Fatos / Confronto de Véspera):** Visualize no Forest Plot se os intervalos de confiança dos institutos (ajustados com $deff$) cobriram a apuração oficial do TSE e confira a Taxa de Cobertura Empírica.
+            4. **Ato 4 (Anatomia do Erro e Auditoria):** Analise o Erro Ponderado multivariado ($EP = (1-a)D + aF + 0{,}5X$), a calibração sob a Faixa do Acaso ($P_{90}$) via Monte Carlo e o grid de inclinação longitudinal (*tilt*).
+            5. **Ato 5 (O Veredito Científico):** Veja a síntese dos testes inferenciais formais (teste $t$ pareado, Wilcoxon, ANOVA e decomposição de Total Survey Error de Groves et al.) demonstrando por que divergências refletem dinâmicas amostrais e não fraude.
+            6. **Ato 6 (Modelo Preditivo & Previsão Eleitoral):** Explore o Modelo Estado-Espaço Hierárquico Calibrado com pós-estratificação pelo Colégio Eleitoral do TSE, calibração empírica pós-1º Turno, simulação Monte Carlo ($t$-Student, $\nu=5$), projeção Waterfall e Análise de Sensibilidade com 13 variantes metodológicas.
             """
         )
 
@@ -227,7 +229,7 @@ def render_documentation_content() -> None:
 
             ---
 
-            ### 8. Modelo Preditivo Estado-Espaço Hierárquico Calibrado (Ato 7)
+            ### 8. Modelo Preditivo Estado-Espaço Hierárquico Calibrado (Ato 6)
             Combina pesquisas **Nacionais**, **Estaduais** e **Regionais** sob pós-estratificação pelo Colégio Eleitoral do TSE ($\omega_{\text{SE}}=0{,}426, \omega_{\text{NE}}=0{,}271, \omega_{\text{S}}=0{,}147, \omega_{\text{N}}=0{,}086, \omega_{\text{CO}}=0{,}070$), correção de House Effects e calibração pós-1º Turno:
             """
         )
@@ -241,7 +243,7 @@ def render_documentation_content() -> None:
             r"""
             ---
 
-            ### 9. Termômetro da Rejeição e Teto Eleitoral Teórico (Ato 3)
+            ### 9. Termômetro da Rejeição e Teto Eleitoral Teórico (Ato 2)
             O teto eleitoral teórico de cada concorrente no 2º Turno é formulado por:
             """
         )

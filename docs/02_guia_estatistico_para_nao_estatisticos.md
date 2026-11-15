@@ -1,6 +1,6 @@
 # Guia Estatístico para Não-Estatísticos
 
-Este guia foi elaborado para responder, em linguagem clara, direta e sem jargões desnecessários, às principais dúvidas do público, da imprensa e de analistas políticos sobre como as pesquisas eleitorais funcionam, por que elas divergem entre si e por que divergências pontuais frente ao resultado das urnas **não configuram fraude eleitoral**.
+Este guia foi elaborado para responder, em linguagem clara, direta e sem jargões desnecessários, às principais dúvidas do público, da imprensa e de analistas políticos sobre como as pesquisas eleitorais funcionam, por que elas divergem entre si e como interpretar divergências frente ao resultado das urnas. Essas diferenças, por si só, não comprovam nem descartam fraude.
 
 ---
 
@@ -70,9 +70,7 @@ Da mesma forma, durante uma campanha eleitoral ocorrem:
 * O fenômeno do **voto útil**: eleitores de candidatos com pouca chance migram seus votos nas últimas 48 horas para evitar a vitória de seu adversário mais rejeitado;
 * Eleitores indecisos que só decidem seu voto na fila da seção eleitoral.
 
-Por essa razão, no projeto **Margem Eleitoral**, adotamos um princípio científico rigoroso da literatura internacional:
-* **Apenas pesquisas cujo campo de coleta terminou a no máximo 72 horas antes do pleito podem ser comparadas diretamente com o resultado da urna.**
-* Pesquisas anteriores a 72 horas pertencem exclusivamente à análise de trajetória e evolução temporal (o "filme da eleição"), e não ao teste formal de erro de véspera.
+No projeto, a análise de véspera seleciona pesquisas com fim de campo entre três dias antes e o próprio dia da eleição, inclusive. O filtro compara datas, não horas, e pode incluir várias pesquisas do mesmo instituto. Pesquisas anteriores também integram a análise da trajetória.
 
 ---
 
@@ -126,10 +124,10 @@ Por isso, os institutos de pesquisa utilizam **amostragem por conglomerados e co
 Como as pessoas que moram no mesmo bairro ou cidade costumam ter rendas e opiniões parecidas entre si, a amostragem por cotas tem uma variabilidade ligeiramente maior do que uma loteria puramente aleatória.
 
 Essa correção matemática é chamada de **Efeito de Delineamento ($deff$)**, introduzido pelo célebre estatístico Leslie Kish em 1965:
-* Para pesquisas no Brasil, o $deff$ típico varia entre **1,2 e 1,5**.
-* Isso significa que a verdadeira margem de erro estatística é cerca de **15% a 25% mais ampla** do que aquela calculada pela fórmula teórica simples. 
+* O projeto usa valores assumidos: a função de intervalo usa 1,3 por padrão e a simulação da auditoria usa 1,35.
+* Para um dado $deff$, a margem amostral da fórmula é multiplicada por $\sqrt{deff}$.
 
-Nosso projeto incorpora o $deff$ em todos os cálculos de intervalo de confiança e testes de hipótese, garantindo uma auditoria justa com os institutos.
+Esse ajuste é uma aproximação e não mede todos os erros de cada pesquisa.
 
 ---
 
@@ -150,33 +148,33 @@ Mesmo quando divulgadas na mesma semana, duas pesquisas de institutos respeitado
 
 ## Como Interpretar os Gráficos da Nossa Aplicação
 
-### 1. Gráfico de Halteres / Cleveland Dot Plot (Ato 3: Quem é Menos Rejeitado?)
+### 1. Gráfico de Halteres / Cleveland Dot Plot (Ato 2: Quem é Menos Rejeitado?)
 * Confronta lado a lado as taxas de rejeição ("não votaria de jeito nenhum") de cada concorrente em cada instituto.
 * Uma barra conecta os pontos dos dois concorrentes: quanto mais à esquerda estiver o ponto, menor a rejeição do candidato.
 * Estabelece o **Teto Eleitoral Teórico** ($100\% - \text{Rejeição}$), indicando o limite máximo de votos que uma candidatura pode alcançar sem converter eleitores avessos.
 * Diferenças dentro da margem de $\le 1{,}0$ pp são identificadas pedagogicamente como empate técnico.
 
-### 2. Forest Plot (Ato 4: A Prova dos Fatos)
+### 2. Forest Plot (Ato 3: A Prova dos Fatos)
 * Cada linha horizontal representa a estimativa de um instituto com sua respectiva margem de incerteza (intervalo de confiança de 95% corrigido por $deff$).
 * A linha vertical sólida no centro é o **resultado oficial apurado pelo TSE na urna**.
 * **Como avaliar:** Se a barra horizontal do instituto cruza a linha vertical do TSE, a pesquisa foi estatisticamente precisa e cobriu a apuração dentro da margem de erro. Se não cruza, houve divergência além da margem teórica.
 * A métrica central é a **Taxa de Cobertura Empírica**: avalia se a proporção de pesquisas que cobrem a urna é compatível com a meta nominal de $95\%$ via teste binomial exato.
 
-### 3. Gráfico de Barras de Erro Ponderado (Ato 5: Anatomia do Erro)
+### 3. Gráfico de Barras de Erro Ponderado (Ato 4: Anatomia do Erro)
 * Não avalia apenas o candidato líder, mas a eleição inteira: o erro na margem da vitória ($D$), o erro no segundo turno, o eleitorado fora do lugar ($F$) e penalização de fronteiras críticas ($X$).
-* **Faixa do Acaso ($P_{90}$):** Linha tracejada calculada por 10.000 simulações de Monte Carlo. Mostra até onde o erro de uma pesquisa perfeita pode chegar por puro ruído amostral. Pesquisas abaixo dessa linha estão plenamente justificadas pelo acaso estatístico.
+* **Faixa do Acaso ($P_{90}$):** Linha tracejada calculada por 10.000 simulações de Monte Carlo. Mostra até onde o erro de uma pesquisa perfeita pode chegar por puro ruído amostral. A posição em relação a essa linha não identifica a causa da diferença.
 
-### 4. Grid de Inclinação ao Longo da Campanha (Small Multiples - Ato 5)
+### 4. Grid de Inclinação ao Longo da Campanha (Small Multiples - Ato 4)
 * Exibe a trajetória de cada instituto individual comparada com o consenso contemporâneo de pares em janelas de $\pm 7$ dias.
 * Uma linha no zero representa o consenso da campanha.
 * Pontos acima ou abaixo do zero com intervalo $t$-Student de 80% revelam se o instituto exibiu viés sistemático (*house effect*).
 
-### 5. Diagnóstico Antifraude e Decomposição do Total Survey Error (Ato 6: O Veredito Científico)
-* Painel inferencial com testes $t$ de Student pareado e Wilcoxon sobre os resíduos para descartar desvios intencionais;
+### 5. Testes e Decomposição do Total Survey Error (Ato 5: O Veredito Científico)
+* Painel inferencial com testes $t$ de Student pareado e Wilcoxon sobre os resíduos para avaliar diferenças sob hipóteses estatísticas;
 * Tabela ANOVA para isolar efeitos de instituto e método;
 * Decomposição formal do erro quadrático médio em amostragem teórica, excesso de dispersão, voto útil de última hora (*late swing*) e resíduo estrutural.
 
-### 6. Modelo Preditivo & Previsão Eleitoral (Ato 7)
+### 6. Modelo Preditivo & Previsão Eleitoral (Ato 6)
 * Simulação de Monte Carlo com caudas pesadas ($t$-Student, $\nu = 5$) estimando as probabilidades de vitória e envelopes de 95%;
-* Gráficos de Projeção Waterfall com decomposição por macrorregiões do Colégio Eleitoral do TSE;
-* Tabela de Análise de Sensibilidade confrontando o modelo Principal contra 12 variantes metodológicas ($S0$ a $S11$).
+* Card de projeção Waterfall com componentes da conta, que pode depender de feed específico;
+* Tabela com 12 variantes ($S0$ a $S11$) e uma linha principal, obtidas de feed ou de valores fixos de contingência; não são necessariamente recalculadas para a seleção atual.

@@ -1,6 +1,6 @@
-# Framework de Total Survey Error (TSE) e Auditoria Antifraude
+# Framework de Total Survey Error (TSE) e interpretação das pesquisas
 
-O projeto **Margem Eleitoral** adota o paradigma científico do **Total Survey Error (TSE)** — *Erro Total de Pesquisa* — formalizado por Robert Groves et al. (2004) e Paul Biemer (2010), como estrutura teórica fundamental para auditar a fidedignidade dos levantamentos eleitorais e confrontar formalmente hipóteses de fraude.
+O projeto **Margem Eleitoral** adota o paradigma científico do **Total Survey Error (TSE)** — *Erro Total de Pesquisa* — formalizado por Robert Groves et al. (2004) e Paul Biemer (2010), como referência para organizar fontes possíveis de erro. Os cálculos não identificam sozinhos as causas de divergências nem investigam a integridade da apuração.
 
 ---
 
@@ -30,7 +30,7 @@ A ciência de amostragem moderna demonstra que o erro amostral estocástico é a
 
 ## Fontes de Incerteza no Contexto Eleitoral Brasileiro
 
-Ao auditar pesquisas para a eleição presidencial no Brasil, identificamos seis componentes críticos do TSE que operam independentemente de qualquer dolo ou manipulação partidária:
+Na interpretação de pesquisas eleitorais, as fontes a seguir são possibilidades a considerar; não são estimativas causais produzidas pelo sistema:
 
 ### 1. Erro Amostral Estocástico
 Decorre da seleção de uma amostra de tamanho $n$ (tipicamente $2{.}000$ a $3{.}000$ eleitores) em vez do censo completo de $156$ milhões de eleitores.
@@ -49,12 +49,12 @@ Constitui o principal desafio metodológico contemporâneo da pesquisa de opini�
 
 ### 4. Decisão de Última Hora e Voto Útil (Late Swing)
 Pesquisas eleitorais não são urnas antecipadas. O eleitorado brasileiro toma decisões estratégicas cruciais na reta final:
-* **Movimentação Pré-Véspera e Véspera ($T-3$ a $T-0$):** Dados do Datafolha e Quaest indicam que entre $10\%$ e $18\%$ dos eleitores decidem seu voto definitivo nos últimos dias da eleição ou no próprio dia da votação.
+* **Movimentação Pré-Véspera e Véspera ($T-3$ a $T-0$):** Parte do eleitorado pode decidir ou mudar de intenção após o campo da pesquisa.
 * **Voto Útil:** Eleitores de terceira via ou candidaturas menores frequentemente migram seus votos de forma abrupta para o primeiro colocado para tentar liquidar a disputa no 1º turno, ou para o segundo colocado para forçar a realização do 2º turno.
 
 ### 5. Abstenção Diferencial no Comparecimento à Urna
 No Brasil, o voto é formalmente obrigatório, mas a taxa de abstenção histórica gira em torno de **$20\%$ a $21\%$** no primeiro turno (cerca de $30$ a $32$ milhões de cidadãos ausentes).
-* Na pesquisa, a pergunta estimulada captura a **intenção subjetiva**, onde mais de $95\%$ dos entrevistados declaram que pretendem votar.
+* A intenção declarada em uma pesquisa pode diferir do comparecimento efetivo no dia da eleição.
 * No dia da eleição, o comparecimento físico efetivo é influenciado por barreiras de transporte, condições climáticas, obrigações de trabalho e desengajamento político.
 * Se eleitores com menor escolaridade ou residentes em periferias se abstiverem em taxa $5$ pontos percentuais superior à de eleitores de maior renda, o resultado apurado pelo TSE será diferente da intenção declarada dias antes, **sem que tenha havido qualquer erro de apuração nas urnas eletrônicas**.
 
@@ -76,39 +76,33 @@ Onde:
 4. **Excesso de Dispersão Não-Amostral ($\text{Var}_{\text{Não-Amostral}}$):**
    $$\text{Var}_{\text{Não-Amostral}} = \max\left(0{,}0; \; \text{Var}_{\text{Empírica}} - \text{Var}_{\text{Teórica}}\right)$$
 5. **Variância Atribuível a Movimentação Tardia (Late Swing):**
-   Contrastando a série de pesquisas de véspera ($\le 72$h) com os levantamentos de pré-véspera ($T-7$ a $T-3$ ou rodada imediatamente anterior expandida até $14$ dias):
+   Contrastando a série de pesquisas de véspera (datas de fim de campo nos três dias anteriores ou no próprio dia da eleição) com os levantamentos de pré-véspera ($T-7$ a $T-3$ ou rodada imediatamente anterior expandida até $14$ dias):
    $$\text{Var}_{\text{Late Swing}} = (\bar{p}_{\text{véspera}} - \bar{p}_{\text{pré-véspera}})^2$$
    *Nota Metodológica:* O sistema aplica busca dinâmica em dois estágios: janela padrão de até $7$ dias antes da véspera e, caso não haja levantamentos no período (cenário atípico de espaçamento amostral), expande dinamicamente para até $14$ dias para capturar a rodada anterior. Se mesmo com $14$ dias não houver dados, o indicador é reportado como **`N/D`** (Não Disponível), evitando atribuir espuriamente valor zero a uma ausência amostral.
 6. **Variância Estrutural Residual:**
-   $$\text{Var}_{\text{Estrutural}} = \max\left(0{,}0; \; \text{Var}_{\text{Não-Amostral}} - \min(\text{Var}_{\text{Não-Amostral}}, \text{Var}_{\text{Late Swing}})\right)$$
-   *(Caso o Late Swing seja `N/D`, todo o excesso de dispersão não-amostral é mantido como variância estrutural).*
+   $$\text{Var}_{\text{Estrutural}} = \text{Var}_{\text{Não-Amostral}}$$
+   O movimento tardio é informado separadamente e não é subtraído desse excesso.
 
-Esta decomposição permite quantificar com exatidão científica quanto do desvio observado deveu-se à amostragem, quanto decorreu do voto útil de última hora e quanto resultou de efeitos metodológicos dos institutos.
+Esses indicadores são descritivos: a diferença entre médias pode refletir também mudanças na composição dos institutos. O cálculo não isola causalmente amostragem, voto útil, abstenção ou método; o termo de movimento tardio não é uma parcela adicional independente do MSE.
 
 ---
 
-## Formulação dos Testes Formais de Hipótese Antifraude
+## Formulação dos testes de hipótese
 
-Para afastar discursos conspiratórios e submeter as alegações de manipulação ao crivo da inferência científica, o sistema formula o seguinte teste formal de hipótese:
+O Ato 5 reúne testes sobre resíduos e cobertura e, quando os dados permitem, análise de
+efeitos de instituto e modalidade. Cada teste tem hipótese própria; nenhum é um teste de
+fraude. A interpretação também depende de possíveis correlações entre pesquisas.
 
-$$\begin{cases}
-H_0: & \text{As divergências observadas entre as pesquisas e o TSE são consistentes com ruído estocástico,} \\
-     & \text{efeito de delineamento (deff), abstenção diferencial e movimentação tardia de voto.} \\
-H_1: & \text{Há evidência empírica de desvio sistemático inexplicável ou manipulação fraudulenta.}
-\end{cases}$$
-
-O diagnóstico automatizado no Ato 6 da aplicação (O Veredito Científico) executa quatro baterias de testes estatísticos complementares:
-
-### 1. Teste t de Student Pareado sobre os Resíduos
+### 1. Teste t de uma amostra sobre os resíduos
 Testa se a média dos resíduos das pesquisas de véspera difere estatisticamente de zero:
 $$\mu_{\text{resíduo}} = \mathbb{E}[\hat{p}_{v,i} - P_{\text{TSE}}] = 0$$
 * **Estatística:** $t = \frac{\bar{d} - 0}{s_d / \sqrt{K}}$
-* **Decisão:** Se $p\text{-valor} \ge 0{,}05$, **não se rejeita $H_0$**. Conclui-se que os erros oscilam estocasticamente em torno do zero, descartando viés direcionado contra determinado concorrente.
+* **Decisão:** Se $p\text{-valor} \ge 0{,}05$, **não se rejeita $H_0$**. Isso não comprova média zero nem descarta viés.
 
 ### 2. Teste de Postos Sinalizados de Wilcoxon
-Alternativa não-paramétrica ao teste $t$, imune a premissas de normalidade da distribuição e imune a eventuais institutos com estimativas *outliers*:
+Alternativa não paramétrica ao teste $t$, com hipóteses próprias sobre as diferenças:
 * **Hipótese:** Mediana dos resíduos $= 0$.
-* **Decisão:** Se $p\text{-valor} \ge 0{,}05$, confirma-se a simetria distributiva das divergências, sem polarização intencional.
+* **Decisão:** Se $p\text{-valor} \ge 0{,}05$, não se rejeita a hipótese nula; isso não demonstra simetria nem ausência de viés.
 
 ### 3. Teste Binomial Exato de Cobertura Nominal
 Avalia se a taxa empírica de cobertura dos intervalos de 95% ajustados com $deff$ diverge da probabilidade teórica de $95\%$:
@@ -118,18 +112,13 @@ Avalia se a taxa empírica de cobertura dos intervalos de 95% ajustados com $def
 ### 4. Análise de Variância (ANOVA) para House Effects
 Testa se os desvios observados concentram-se em institutos específicos ou em metodologias particulares (presencial vs telefônica):
 * **Fórmula:** $\text{Resíduo} \sim \text{C(instituto)} + \text{C(metodologia)}$
-* **Decisão:** Se o fator instituto não for estatisticamente significativo ($p > 0{,}05$), afasta-se a tese de que determinado instituto atuou com direcionamento tendencioso em benefício de um candidato.
+* **Decisão:** Um resultado não significativo não demonstra ausência de efeito ou intenção; o modelo depende da quantidade e estrutura das observações.
 
 ---
 
-## Síntese do Veredito Científico
+## Síntese e limites de interpretação
 
-A auditoria científica estabelece conclusões transparentes e robustas:
-
-1. **Inexistência de Prova de Fraude nas Divergências:**
-   * A apuração das urnas eletrônicas pelo TSE é auditável, auditada por partidos políticos, universidades e forças armadas, e validada por relatórios de totalização e integridade de software.
-   * As divergências entre pesquisas e urnas decorrem de dinâmicas mensuráveis de amostragem por cotas, não-resposta assimétrica, abstenção diferencial e decisão de última hora (*late swing*).
-2. **Responsabilização Metodológica dos Institutos:**
-   * Embora as divergências não constituam fraude, os institutos de pesquisa têm a obrigação técnica de aprimorar continuamente seus modelos de comparecimento provável (*likely voter models*), incorporar o $deff$ no anúncio público de margens de erro e adotar total transparência na divulgação de seus microdados.
-3. **Fortalecimento Democrático:**
-   * A desmistificação científica do erro amostral protege a integridade das eleições, educa a imprensa e o eleitorado, e substitui discursos passionais por evidências matemáticas auditáveis.
+Os indicadores ajudam a descrever resíduos, dispersão e cobertura sob hipóteses explícitas.
+Eles não medem separadamente todas as fontes de erro, nem estabelecem se houve fraude ou
+qual fenômeno causou uma divergência. A qualidade das conclusões depende da quantidade de
+pesquisas, de sua comparabilidade e das informações disponíveis sobre cada levantamento.

@@ -10,17 +10,7 @@ from src.presentation.components.simulator import create_sampling_simulator_figu
 
 
 def render_act1() -> None:
-    """Renderiza a narrativa e os componentes interativos do Ato 1.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Renderiza a narrativa e os componentes interativos do Ato 1."""
     st.markdown("## O Princípio da Incerteza")
     st.markdown(
         """

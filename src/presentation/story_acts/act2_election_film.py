@@ -24,12 +24,6 @@ def render_act2(polls: Sequence[PesquisaEleitoralSchema]) -> None:
 
     Args:
         polls: Lista das pesquisas registradas do turno selecionado.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     st.markdown("## Ato 1: O Filme da Eleição (Agregador Dinâmico)")
     st.markdown(

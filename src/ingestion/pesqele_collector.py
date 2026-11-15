@@ -7,6 +7,7 @@ com o censo oficial de pesquisas registradas no Portal de Dados Abertos do TSE.
 
 import csv
 import io
+import logging
 import zipfile
 from datetime import date
 from pathlib import Path
@@ -19,6 +20,8 @@ from src.ingestion.base import BaseElectionDataExtractor
 from src.transformations.normalizer import TaxonomyNormalizer
 from src.transformations.schemas import AbrangenciaEnum, PesquisaEleitoralSchema, TierFonteEnum
 from src.transformations.valid_votes import calculate_valid_votes
+
+logger = logging.getLogger(__name__)
 
 
 class PesqEleCollector(BaseElectionDataExtractor):
@@ -231,8 +234,13 @@ class PesqEleCollector(BaseElectionDataExtractor):
         if not raw_csv.exists():
             try:
                 raw_csv = self.download_official_tse_pesqele_data()
-            except (httpx.HTTPError, OSError):
+            except (httpx.HTTPError, OSError, zipfile.BadZipFile) as exc:
                 # Se falhar o download do TSE, prossegue sem o censo se não estiver em disco
+                logger.warning(
+                    "Falha ao baixar censo oficial do PesqEle (%s); prosseguindo sem censo: %s",
+                    self.year,
+                    exc,
+                )
                 return pl.DataFrame()
 
         rows: list[dict] = []
@@ -584,8 +592,12 @@ class PesqEleCollector(BaseElectionDataExtractor):
         # Também persiste o censo de registros oficiais do TSE se disponível
         try:
             self.save_tse_registration_census()
-        except (OSError, FileNotFoundError, httpx.HTTPError):
-            pass
+        except (OSError, httpx.HTTPError, zipfile.BadZipFile) as exc:
+            logger.warning(
+                "Não foi possível persistir o censo de registros do TSE (%s): %s",
+                self.year,
+                exc,
+            )
 
         return dest_path
 
@@ -768,9 +780,13 @@ class PesqEleCollector(BaseElectionDataExtractor):
         # 1. Tenta baixar a versão mais recente dos registros do TSE PesqEle (com fallback transparente)
         try:
             self.download_official_tse_pesqele_data(force=force_download)
-        except (httpx.HTTPError, OSError):
+        except (httpx.HTTPError, OSError, zipfile.BadZipFile) as exc:
             # Fallback seguro para o censo de registros já disponível localmente
-            pass
+            logger.warning(
+                "Falha ao atualizar registros do PesqEle (%s); usando cache local se disponível: %s",
+                self.year,
+                exc,
+            )
 
         # 2. Atualiza pesquisas_publicadas_2026.csv garantindo persistência completa
         csv_filename = f"pesquisas_publicadas_{self.year}.csv"

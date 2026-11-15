@@ -56,9 +56,6 @@ def get_methodology_quality_weight(metodologia: MetodologiaEnum | str) -> float:
 
     Returns:
         float: Fator multiplicativo de qualidade.
-
-    Raises:
-        None.
     """
     val = metodologia.value if isinstance(metodologia, MetodologiaEnum) else str(metodologia)
     weights = {
@@ -85,9 +82,6 @@ def calculate_poll_weight(
 
     Returns:
         float: Peso escalar não-negativo.
-
-    Raises:
-        None.
     """
     w_time = calculate_temporal_weight(poll.data_fim_campo, reference_date, half_life_days)
     if w_time <= 0.0:
@@ -126,9 +120,6 @@ def compute_poll_aggregation_series(
         pl.DataFrame: DataFrame com colunas:
             ['data', 'candidato', 'media_ponderada', 'ic_80_inf', 'ic_80_sup',
              'ic_95_inf', 'ic_95_sup', 'peso_total']
-
-    Raises:
-        None.
     """
     if not polls:
         return pl.DataFrame()
@@ -204,12 +195,6 @@ class CandidatePhaseEstimate:
         ic_95_sup: Limite superior do envelope de credibilidade de 95%.
         media_periodo: Média simples da série diária agregada no período da fase.
         delta_anterior: Variação em pontos percentuais em relação à fase anterior.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     candidato: str
@@ -239,12 +224,6 @@ class PhaseAggregationSummary:
         lider: Nome do candidato com maior estimativa nesta fase.
         vice: Nome do candidato em segundo lugar.
         margem_lider_vice: Diferença em pontos percentuais entre líder e vice.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     nome_fase: str
@@ -297,9 +276,6 @@ def compute_phase_aggregation_metrics(
 
     Returns:
         list[PhaseAggregationSummary]: Lista com 3 sumários analíticos correspondentes às fases.
-
-    Raises:
-        None.
     """
     if not polls:
         hoje = date(ano_pleito, 10, 1)

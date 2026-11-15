@@ -87,9 +87,6 @@ def balance_regional_differentials(
 
     Returns:
         dict[int, dict[str, dict[str, float]]]: Dicionário de diferenciais rebalanceados com soma-zero estrita.
-
-    Raises:
-        None.
     """
     sum_w = sum(macro_weights.values())
     if sum_w <= 0.0:
@@ -138,12 +135,6 @@ class PredictiveModelConfig:
         macro_region_weights: Pesos do Colégio Eleitoral do TSE por macrorregião.
         regional_differentials: Diferenciais estruturais regionais por ciclo eleitoral.
         promotion_gates: Limiares formais de aprovação (Quality Gates MLE) no backtest.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     tau_days: float = 7.0
@@ -172,17 +163,7 @@ class PredictiveModelConfig:
     )
 
     def __post_init__(self) -> None:
-        """Garante a condição de soma-zero estrita dos diferenciais regionais no Colégio Eleitoral.
-
-        Args:
-            None.
-
-        Returns:
-            None.
-
-        Raises:
-            None.
-        """
+        """Garante a condição de soma-zero estrita dos diferenciais regionais no Colégio Eleitoral."""
         balanced = balance_regional_differentials(
             self.regional_differentials, self.macro_region_weights
         )
@@ -197,9 +178,6 @@ class PredictiveModelConfig:
 
         Returns:
             PredictiveModelConfig: Instância imutável configurada com os parâmetros do projeto.
-
-        Raises:
-            None.
         """
         if settings_path is None:
             repo_root = Path(__file__).resolve().parent.parent.parent
@@ -300,12 +278,6 @@ class InstituteT1Calibration:
         vies_direcional_t1: Viés direcional observado por candidato (p_hat - P_real) em pp.
         peso_auditoria: Multiplicador de precisão w_audit = exp(-lambda * EP_T1).
         n_pesquisas_t1: Total de levantamentos publicados pelo instituto no 1º Turno.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     instituto: str
@@ -326,12 +298,6 @@ class RegionalForecastSlice:
         n_pesquisas: Quantidade de levantamentos estaduais/regionais na macrorregião.
         votos_projetados: Votos válidos projetados por candidato na macrorregião (%).
         margem_lider: Diferença projetada entre os dois principais candidatos na região (pp).
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     regiao: str
@@ -354,12 +320,6 @@ class CandidatePrediction:
         probabilidade_vitoria: Probabilidade de terminar em 1º lugar (0.0 a 100.0%).
         probabilidade_vitoria_1_turno: Probabilidade de superar 50% dos votos válidos (0.0 a 100.0%).
         tendencia_diaria_pp: Taxa de variação diária recente (pp/dia).
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     candidato: str
@@ -395,12 +355,6 @@ class ElectionForecastResult:
         distribuicao_simulada: Amostras simuladas de votos válidos por candidato.
         pesos_institutos: Participação percentual de cada instituto no estado latente final.
         agregacao_regional: Decomposição regional pós-estratificada pelo Colégio Eleitoral TSE.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
 
     ano: int
@@ -440,9 +394,6 @@ def _get_regional_differential(
 
     Returns:
         float: Diferencial regional em pontos percentuais (0.0 para escopo 'BR').
-
-    Raises:
-        None.
     """
     if regiao == "BR" or not regiao:
         return 0.0
@@ -469,9 +420,6 @@ def _project_poll_to_national_space(
 
     Returns:
         dict[str, float]: Votos válidos projetados no espaço latente nacional (soma 100%).
-
-    Raises:
-        None.
     """
     if poll.abrangencia == AbrangenciaEnum.NACIONAL or poll.regiao == "BR":
         raw_vals = {c: float(poll.votos_validos.get(c, 0.0)) for c in candidates}
@@ -594,9 +542,6 @@ def compute_regional_electoral_breakdown(
 
     Returns:
         list[RegionalForecastSlice]: Lista contendo as 5 macrorregiões e a síntese 'BR'.
-
-    Raises:
-        None.
     """
     if not polls or not candidates:
         return []
@@ -1096,9 +1041,6 @@ def _compute_naive_baseline_estimate(
 
     Returns:
         dict[str, float]: Estimativa percentual ingênua por candidato.
-
-    Raises:
-        None.
     """
     pool = list(eligible_polls)
 

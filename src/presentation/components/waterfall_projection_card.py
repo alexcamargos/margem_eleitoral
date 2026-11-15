@@ -100,14 +100,8 @@ WATERFALL_CSS = """
 def _load_feed_model_data() -> dict[str, Any]:
     """Carrega os dados sincronizados do feed estruturado do modelo se presente.
 
-    Args:
-        None.
-
     Returns:
         dict[str, Any]: Conteúdo do feed JSON ou dicionário vazio.
-
-    Raises:
-        None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent.parent
     feed_path = (
@@ -142,9 +136,6 @@ def _resolve_decomposition_metrics(
     Returns:
         dict[str, float]: Dicionário com pesquisa_bruta, viés, rejeição, corrigida,
                           primeiro_turno, peso_1t, peso_corrigida e projecao.
-
-    Raises:
-        None.
     """
     is_lula = "lula" in candidate.lower()
 
@@ -239,9 +230,6 @@ def create_waterfall_projection_chart(
 
     Returns:
         go.Figure: Figura Plotly configurada no estilo visual do projeto.
-
-    Raises:
-        None.
     """
     is_lula = "lula" in candidate.lower()
     base_color = "#D62828" if is_lula else "#1D4ED8"
@@ -387,12 +375,6 @@ def render_waterfall_projection_breakdown(
         forecast: Previsão do modelo preditivo para a eleição.
         t1_tse_result: Resultado oficial do 1º Turno para ancoragem.
         polls: Lista de pesquisas ativas.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     st.markdown(WATERFALL_CSS, unsafe_allow_html=True)
 

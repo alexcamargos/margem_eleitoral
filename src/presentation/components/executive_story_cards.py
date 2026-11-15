@@ -448,9 +448,6 @@ def _clean_html(html_str: str) -> str:
 
     Returns:
         str: Markup HTML compactado e contínuo.
-
-    Raises:
-        None.
     """
     lines = [
         line.strip()
@@ -469,9 +466,6 @@ def _format_ptbr_num(val: float, decimals: int = 1) -> str:
 
     Returns:
         str: String formatada com vírgula decimal.
-
-    Raises:
-        None.
     """
     return f"{val:.{decimals}f}".replace(".", ",")
 
@@ -484,9 +478,6 @@ def _format_ptbr_int(val: int) -> str:
 
     Returns:
         str: String formatada com separador de milhar no padrão brasileiro.
-
-    Raises:
-        None.
     """
     return f"{val:,}".replace(",", ".")
 
@@ -505,9 +496,6 @@ def get_candidate_metadata(candidate_name: str) -> dict[str, str]:
             - 'color': Código hexadecimal da cor partidária.
             - 'bg_tint': Cor translúcida para fundos de destaque.
             - 'initials': Sigla de 2 letras para avatar estilizado.
-
-    Raises:
-        None.
     """
     if candidate_name in CANDIDATE_METADATA_REGISTRY:
         return dict(CANDIDATE_METADATA_REGISTRY[candidate_name])
@@ -536,9 +524,6 @@ def render_avatar_svg(meta: dict[str, str], size: int = 44) -> str:
 
     Returns:
         str: String contendo o markup XML/SVG completo do avatar.
-
-    Raises:
-        None.
     """
     color = meta.get("color", "#38BDF8")
     initials = meta.get("initials", "CA")
@@ -569,9 +554,6 @@ def render_candidate_avatar(meta: dict[str, str], size: int = 46) -> str:
     Returns:
         str: Markup HTML contendo a imagem oficial com recorte circular e
             fallback automático para o avatar vetorial com monograma.
-
-    Raises:
-        None.
     """
     color = meta.get("color", "#38BDF8")
     foto_url = meta.get("foto_url")
@@ -608,9 +590,6 @@ def render_gauge_svg(
 
     Returns:
         str: Markup SVG puro e responsivo com arco particionado e corte de 50%.
-
-    Raises:
-        None.
     """
     radius = 55.0
     circumference = math.pi * radius  # ~172.79
@@ -666,9 +645,6 @@ def compute_executive_snapshot(
 
     Returns:
         dict[str, Any]: Estrutura com todos os indicadores dos cards e manchete.
-
-    Raises:
-        None.
     """
     if not polls:
         return {}
@@ -831,12 +807,6 @@ def render_executive_story_cards(
         t1_polls: Pesquisas do 1º Turno para calibração empírica.
         t1_tse_result: Resultado oficial do 1º Turno pelo TSE.
         t1_election_date: Data oficial do 1º Turno.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     if not polls:
         return

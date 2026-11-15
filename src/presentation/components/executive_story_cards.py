@@ -273,6 +273,52 @@ HERO_CARDS_CSS = """
     letter-spacing: 0.8px;
     margin-bottom: 16px;
 }
+.hero-info {
+    position: relative;
+    flex: 0 0 auto;
+    margin-left: 12px;
+}
+.hero-info button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    color: #94A3B8;
+    cursor: pointer;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.hero-info button:hover, .hero-info button:focus-visible {
+    color: #38BDF8;
+    background: #242933;
+}
+.hero-info button:focus-visible { outline: 2px solid #38BDF8; }
+.hero-info-text {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 6px);
+    right: 0;
+    width: min(300px, calc(100vw - 80px));
+    padding: 12px 14px;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    background: #242933;
+    color: #E2E8F0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: normal;
+    text-transform: none;
+}
+.hero-info-text { display: none; }
+.hero-info:hover .hero-info-text,
+.hero-info:focus-within .hero-info-text { display: block; }
 .hero-candidates-row {
     display: flex;
     justify-content: space-between;
@@ -880,7 +926,7 @@ def render_executive_story_cards(
     <div class="hero-card">
         <div class="hero-card-header">
             <span>Média Ponderada das Pesquisas (Nowcasting)</span>
-            <span title="Média com decaimento exponencial temporal (meia-vida de 14 dias), ponderada por tamanho da amostra e qualidade metodológica.">ⓘ</span>
+            <span class="hero-info"><button type="button" aria-label="Sobre a média ponderada" aria-describedby="hero-info-media">ⓘ</button><span id="hero-info-media" role="tooltip" class="hero-info-text">Média com decaimento exponencial temporal (meia-vida de 14 dias), ponderada por tamanho da amostra e qualidade metodológica.</span></span>
         </div>
         <div class="hero-candidates-row">
             <div style="display: flex; align-items: center; gap: 12px;">
@@ -961,7 +1007,7 @@ def render_executive_story_cards(
     <div class="hero-card">
         <div class="hero-card-header">
             <span>Chance de Vitória Hoje</span>
-            <span title="Probabilidade preditiva calculada por simulação estocástica de Monte Carlo (distribuição Student-t, nu=5) pós-estratificada e calibrada.">ⓘ</span>
+            <span class="hero-info"><button type="button" aria-label="Sobre a chance de vitória" aria-describedby="hero-info-chance">ⓘ</button><span id="hero-info-chance" role="tooltip" class="hero-info-text">Probabilidade preditiva calculada por simulação estocástica de Monte Carlo (distribuição Student-t, nu=5) pós-estratificada e calibrada.</span></span>
         </div>
         <div class="hero-gauge-container">
             {gauge_svg}

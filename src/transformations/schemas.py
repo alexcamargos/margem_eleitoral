@@ -202,6 +202,12 @@ class ResultadoOficialTSESchema(BaseModel):
     total_abstencoes: int = Field(..., ge=0)
     resultado_nominal: dict[str, float]
     apuracao_concluida: bool = True
+    fonte_url: str | None = None
+    fonte_gerada_em: str | None = None
+    coletado_em: str | None = None
+    secoes_totalizadas_pct: float | None = Field(default=None, ge=0, le=100)
+    status_fonte: str | None = None
+    snapshot_sha256: str | None = None
 
     @model_validator(mode="after")
     def validate_percentages(self) -> Self:

@@ -7,9 +7,11 @@ executar/ajustar os modelos agregador e preditivo diretamente pelo terminal.
 
 import argparse
 import dataclasses
+import json
 import sys
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import httpx
 import polars as pl
@@ -26,12 +28,23 @@ from src.ingestion.data_loader import (
     get_second_round_sync_summary,
     get_tse_registration_census,
 )
+from src.ingestion.multi_office_collector import MultiOfficeCollector
 from src.ingestion.pesqele_collector import PesqEleCollector
 from src.ingestion.pipeline import run_etl_for_year
 from src.ingestion.web_poll_extractor import WebPollExtractor
 from src.transformations.gatekeeper import ElectoralGatekeeper, GatekeeperViolationError
 from src.transformations.normalizer import TaxonomyNormalizer
 from src.transformations.valid_votes import calculate_valid_votes
+
+CLI_SUBCOMMANDS: tuple[str, ...] = (
+    "status",
+    "sync",
+    "add-poll",
+    "audit",
+    "process",
+    "predict",
+    "collect",
+)
 
 
 def format_header(title: str) -> None:
@@ -468,6 +481,34 @@ def cmd_predict(args: argparse.Namespace) -> None:
     print("\n" + "=" * 70 + "\n")
 
 
+def cmd_collect(args: argparse.Namespace) -> None:
+    """Executa a coleta e sincronização multi-cargo e multi-ano de pesquisas eleitorais.
+
+    Args:
+        args: Argumentos parseados com cargos e anos de referência para registro em log.
+
+    Raises:
+        SystemExit: Em caso de falha de rede, E/S ou validação durante a coleta.
+    """
+    format_header("Sincronização e Extensão Multi-Cargo de Pesquisas Eleitorais")
+    print(f"Cargos: {args.cargos}")
+    print(f"Anos: {args.anos}")
+    print("-" * 70 + "\n")
+
+    try:
+        collector = MultiOfficeCollector()
+        summary: dict[str, Any] = collector.run_full_sync()
+    except (httpx.HTTPError, OSError, ValueError) as e:
+        print(f"[ERRO] Falha na coleta multi-cargo: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    print("\n" + "-" * 70)
+    print("Relatório Final de Coleta e Persistência:")
+    print("-" * 70)
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    print("\n[OK] Base de dados atualizada com sucesso!\n")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Constrói a árvore de subcomandos do utilitário CLI.
 
@@ -640,6 +681,26 @@ def build_parser() -> argparse.ArgumentParser:
         help="Número de simulações Monte Carlo (default: 10000)",
     )
     p_predict.set_defaults(func=cmd_predict)
+
+    # 7. collect
+    p_collect = subparsers.add_parser(
+        "collect",
+        help="Executa a coleta e sincronização multi-cargo e multi-ano (Presidente, Governador, Senador)",
+    )
+    p_collect.add_argument(
+        "--cargos",
+        nargs="+",
+        default=["presidente", "governador", "senador"],
+        help="Cargos a sincronizar (ex: presidente governador senador)",
+    )
+    p_collect.add_argument(
+        "--anos",
+        nargs="+",
+        type=int,
+        default=[2026, 2022, 2018],
+        help="Anos eleitorais a processar (ex: 2026 2022 2018)",
+    )
+    p_collect.set_defaults(func=cmd_collect)
 
     return parser
 

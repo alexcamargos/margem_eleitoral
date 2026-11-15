@@ -30,17 +30,7 @@ def test_tse_results_extractor_2026() -> None:
 
 
 def test_tse_results_extractor_2026_t2() -> None:
-    """Valida a extração dos resultados oficiais do TSE para o 2º turno de 2026.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a extração dos resultados oficiais do TSE para o 2º turno de 2026."""
     extractor = TSEResultsExtractor(year=2026, turno=2)
     result = extractor.extract_and_transform()
 

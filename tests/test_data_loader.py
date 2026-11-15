@@ -68,15 +68,6 @@ def test_get_election_dataset_2026_turno_2() -> None:
 
     Em 19/10/2026, a apuração do 2º Turno (25/10/2026) ainda não ocorreu, portanto
     `tse_result` é None e não existem pesquisas na janela de véspera (<= 72h).
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     tse_result, eve_polls, all_polls = get_election_dataset(year=2026, turno=2, cutoff_days=3)
 
@@ -93,17 +84,7 @@ def test_get_election_dataset_2026_turno_2() -> None:
 
 
 def test_get_second_round_sync_summary() -> None:
-    """Verifica a geração do sumário estruturado de sincronização do 2º Turno.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica a geração do sumário estruturado de sincronização do 2º Turno."""
     from src.ingestion.data_loader import get_second_round_sync_summary
 
     summary = get_second_round_sync_summary(year=2026)
@@ -115,17 +96,7 @@ def test_get_second_round_sync_summary() -> None:
 
 
 def test_get_available_states_for_cargo() -> None:
-    """Verifica a recuperação da lista de UFs disponíveis para pleitos subnacionais.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica a recuperação da lista de UFs disponíveis para pleitos subnacionais."""
     from src.ingestion.data_loader import BRAZILIAN_STATES, get_available_states_for_cargo
 
     ufs_gov_2026 = get_available_states_for_cargo(year=2026, cargo="GOVERNADOR")
@@ -142,17 +113,7 @@ def test_get_available_states_for_cargo() -> None:
 
 
 def test_get_election_dataset_state_filtering() -> None:
-    """Verifica se o filtro por UF isola rigorosamente os candidatos de cada estado.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica se o filtro por UF isola rigorosamente os candidatos de cada estado."""
     # 1. Filtro para Governador em Pernambuco (PE)
     _, _, pe_polls = get_election_dataset(year=2026, turno=1, cargo="Governadores", uf="PE")
     assert len(pe_polls) > 0
@@ -183,17 +144,7 @@ def test_get_election_dataset_state_filtering() -> None:
 
 
 def test_get_election_dataset_missing_or_empty_returns_empty() -> None:
-    """Verifica se get_election_dataset retorna tupla vazia e segura em caso de pleito sem pesquisas.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica se get_election_dataset retorna tupla vazia e segura em caso de pleito sem pesquisas."""
     # Consulta pleito inexistente ou sem arquivo Parquet
     tse_res, eve_polls, all_polls = get_election_dataset(
         year=2014, turno=1, cargo="Governadores", uf="PI"

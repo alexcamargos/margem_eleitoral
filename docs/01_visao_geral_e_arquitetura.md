@@ -17,7 +17,7 @@ A base de código segue quatro diretrizes arquiteturais invioláveis:
 3. **Processamento Colunar Vetorial de Alta Performance (Polars & Apache Parquet):**
    * Manipulações de dados em larga escala (séries temporais diárias do agregador, cenários de simulação Monte Carlo e consolidação de registros históricos) utilizam Polars em formato colunar com serialização imutável em Parquet.
 4. **Idempotência e Cache de Ingestão:**
-   * O pipeline de ingestão preserva snapshots brutos imutáveis em disco (`data/raw/{ano}/`), evitando requisições redundantes às APIs do TSE e permitindo auditoria forense retrospectiva.
+   * O pipeline de ingestão preserva snapshots brutos imutáveis em disco (`data/raw/{ano}/{cargo}/`), evitando requisições redundantes às APIs do TSE e permitindo auditoria forense retrospectiva.
 
 ---
 
@@ -31,8 +31,8 @@ margem_eleitoral/
 │   ├── settings.yaml            # Parâmetros de corte temporal, thresholds, pesos do Colégio Eleitoral
 │   └── taxonomy_mapping.yaml    # Harmonização de institutos, métodos e candidatos
 ├── data/
-│   ├── raw/                     # Snapshots brutos imutáveis por ano (2018, 2022, 2026)
-│   └── processed/               # Datasets limpos e tipados em Parquet e JSON
+│   ├── raw/                     # Dados brutos por ano e cargo; fontes compartilhadas em compartilhado/
+│   └── processed/               # Dados processados por ano e cargo, em Parquet e JSON
 ├── docs/                        # Tratados detalhados de documentação técnica (Docs 00 a 07)
 ├── src/
 │   ├── analytics/               # Computação científica pura e inferência estatística
@@ -79,7 +79,7 @@ flowchart TD
     subgraph S_Ingestão ["Camada 1: Ingestão de Dados"]
         TSE_API["API TSE / CDN Dados Abertos (pesquisa_eleitoral.zip)"] --> Collector["PesqEleCollector / TSEResultsExtractor"]
         WebFeeds["Feeds Abertos / Fontes Públicas"] --> MultiCollector["MultiOfficeCollector / WebPollExtractor"]
-        Collector & MultiCollector --> RawFiles["data/raw/{year}/ (CSVs e JSONs imutáveis)"]
+        Collector & MultiCollector --> RawFiles["data/raw/{year}/{cargo}/ (CSVs e JSONs)"]
     end
 
     subgraph S_Transform ["Camada 2: Limpeza, Gatekeeper e Contratos"]
@@ -87,7 +87,7 @@ flowchart TD
         Normalizer --> ValidVotes["calculate_valid_votes (Expurgo de Brancos/Nulos/Indecisos)"]
         ValidVotes --> Gatekeeper["ElectoralGatekeeper (2 Cands no 2T e Soma ~100%)"]
         Gatekeeper --> Schemas["Pydantic Schemas (PesquisaEleitoralSchema)"]
-        Schemas --> ProcessedParquet["data/processed/pesquisas_{year}.parquet"]
+        Schemas --> ProcessedParquet["data/processed/{year}/presidente/pesquisas_{year}.parquet"]
     end
 
     subgraph S_Analytics ["Camada 3: Motor Estatístico Puro"]

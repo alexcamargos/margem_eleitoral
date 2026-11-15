@@ -103,7 +103,7 @@ flowchart TD
     end
 
     subgraph S_Presentation ["Camada 4: Storytelling, Interface e CLI"]
-        DataLoader --> Act1["Ato 1: O Princípio da Incerteza (Simulador TCL)"]
+        DataLoader --> Act1["Guia independente: O Princípio da Incerteza (Simulador TCL)"]
         Aggregator --> Act2["Ato 2: O Filme da Eleição (Trend Chart)"]
         Rejection --> Act3["Ato 3: Quem é Menos Rejeitado? (Dumbbell Plot)"]
         DataLoader --> Act4["Ato 4: A Prova dos Fatos (Forest Plot 95%)"]

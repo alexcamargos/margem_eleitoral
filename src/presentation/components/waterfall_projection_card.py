@@ -110,7 +110,9 @@ def _load_feed_model_data() -> dict[str, Any]:
         None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent.parent
-    feed_path = repo_root / "data" / "raw" / "2026" / "feed_pesquisas_publicadas_2026.json"
+    feed_path = (
+        repo_root / "data" / "raw" / "2026" / "presidente" / "feed_pesquisas_publicadas_2026.json"
+    )
     if feed_path.exists():
         try:
             with open(feed_path, encoding="utf-8") as f:

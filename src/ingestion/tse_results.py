@@ -4,7 +4,9 @@ Processa a apuração oficial do TSE consumindo diretamente os endpoints da API 
 de divulgação de resultados (resultados.tse.jus.br) e persistindo snapshots brutos em data/raw/{year}/presidente.
 """
 
+import hashlib
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -75,17 +77,32 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
             resp.raise_for_status()
             data: dict[str, Any] = resp.json()
 
-        # Salva o snapshot bruto imutável recebido diretamente do TSE
-        raw_api_file = self.raw_dir / f"br-c0001-e00{election_code}-u.json"
-        raw_api_file.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        if str(data.get("ele")) != election_code or str(data.get("t")) != str(self.turno):
+            raise ValueError("A resposta do TSE não corresponde à eleição e turno solicitados.")
+        sections = data.get("s", {})
+        try:
+            total, totalizadas = int(sections["ts"]), int(sections["st"])
+            if total <= 0 or not 0 <= totalizadas <= total:
+                raise ValueError("Contagem de seções inválida")
+            generated = datetime.strptime(f"{data['dg']} {data['hg']}", "%d/%m/%Y %H:%M:%S")
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Resposta do TSE sem indicadores de totalização válidos.") from exc
+        if data.get("and") not in {"a", "f"}:
+            raise ValueError("Estado da apuração do TSE ausente ou desconhecido.")
+        completed = data["and"] == "f" and totalizadas == total
+        collected = datetime.now(timezone(timedelta(hours=-3)))
+        digest = hashlib.sha256(resp.content).hexdigest()
 
         # Parsing dos blocos de votação oficial
         v_block = data.get("v", {})
         e_block = data.get("e", {})
-        total_validos = int(v_block.get("vv", v_block.get("vvc", 0)))
-        total_brancos = int(v_block.get("vb", 0))
-        total_nulos = int(v_block.get("tvn", 0))
-        total_abstencoes = int(e_block.get("a", 0))
+        try:
+            total_validos = int(v_block["vv"])
+            total_brancos = int(v_block["vb"])
+            total_nulos = int(v_block["tvn"])
+            total_abstencoes = int(e_block["a"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Resposta do TSE sem totais de votação válidos.") from exc
 
         carg_list = data.get("carg", [])
         if not carg_list:
@@ -127,8 +144,18 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
             total_nulos=total_nulos,
             total_abstencoes=total_abstencoes,
             resultado_nominal=resultado_nominal,
-            apuracao_concluida=True,
+            apuracao_concluida=completed,
+            fonte_url=api_url,
+            fonte_gerada_em=generated.replace(tzinfo=timezone(timedelta(hours=-3))).isoformat(),
+            coletado_em=collected.isoformat(),
+            secoes_totalizadas_pct=100.0 * totalizadas / total,
+            status_fonte=data["and"],
+            snapshot_sha256=digest,
         )
+
+        # O nome por hash preserva cada resposta exatamente como recebida.
+        raw_api_file = self.raw_dir / f"br-c0001-e00{election_code}-u-{digest}.json"
+        raw_api_file.write_bytes(resp.content)
 
         # Salva o arquivo de apuração normalizado em data/raw/2026/presidente/resultado_tse_2026_t{turno}.json
         local_target = self.raw_dir / f"resultado_tse_{self.year}_t{self.turno}.json"
@@ -154,7 +181,6 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
                 return self.fetch_from_tse_api()
             except (httpx.HTTPError, json.JSONDecodeError, ValueError, OSError):
                 # Fallback para snapshot local se a requisição à API falhar
-                pass
                 pass
 
         json_filename = f"resultado_tse_{self.year}_t{self.turno}.json"
@@ -183,7 +209,9 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
 
         return ResultadoOficialTSESchema(**raw_data)
 
-    def save_processed(self, dest_path: Path | None = None) -> Path | None:
+    def save_processed(
+        self, dest_path: Path | None = None, result: ResultadoOficialTSESchema | None = None
+    ) -> Path | None:
         """Exporta o resultado oficial processado para arquivo JSON padronizado.
 
         Args:
@@ -195,7 +223,7 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
         Raises:
             OSError: Se falhar a gravação em disco.
         """
-        result = self.extract_and_transform()
+        result = result if result is not None else self.extract_and_transform()
         if result is None:
             return None
         if dest_path is None:

@@ -97,7 +97,7 @@ def render_act7(
     if not polls:
         st.info(
             "Nenhuma pesquisa disponível para o ciclo e turno selecionados. "
-            "No 2º Turno, utilize o botão de sincronização na barra lateral."
+            "Execute `uv run margem sync` no terminal ou verifique os arquivos processados."
         )
         return
 
@@ -357,7 +357,7 @@ def render_act7(
                     </div>
                     <div style="display: flex; justify-content: space-between; font-size: 12.5px; padding: 6px 0; margin-bottom: 10px;">
                         <span style="color: #64748B;">3. Urna Oficial TSE:</span>
-                        <span style="color: #FBBF24; font-style: italic; font-size: 12px;">Aguardando apuração (25/10)</span>
+                        <span style="color: #FBBF24; font-style: italic; font-size: 12px;">Aguardando apuração ({election_date.strftime("%d/%m")})</span>
                     </div>
                     <div style="background-color: rgba(56, 189, 248, 0.12); color: #38BDF8; border: 1px solid #0284C7; border-radius: 4px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; text-align: center;">
                         Nowcasting Ativo: Projeção calculada com {len(active_polls)} pesquisas registradas
@@ -464,7 +464,7 @@ def render_act7(
                         "IC 95%": f"[{cp.ic_95_inferior:.1f}%, {cp.ic_95_superior:.1f}%]",
                         "Chances (%)": round(cp.probabilidade_vitoria, 1),
                         "Tendência (pp/d)": round(cp.tendencia_diaria_pp, 2),
-                        "Status Urna": "Aguardando 25/10",
+                        "Status Urna": f"Aguardando {election_date.strftime('%d/%m')}",
                     }
                 )
         if has_official_concluded:
@@ -546,13 +546,13 @@ def render_act7(
     st.markdown("### 3. Evolução da Previsão ao Longo da Campanha (Backtesting Point-in-Time)")
     if not has_official_concluded or tse_result is None:
         st.markdown(
-            """
+            f"""
             <div style="background-color: #181B20; border-left: 4px solid #38BDF8; padding: 14px 18px; border-radius: 6px; margin-bottom: 20px;">
                 <span style="color: #38BDF8; font-weight: 600; font-size: 13.5px;">Validação Retrospectiva pós-Urna:</span>
                 <span style="color: #CBD5E1; font-size: 13px; line-height: 1.5;">
                     O gráfico de convergência de backtesting e os <b>Quality Gates formais (Brier Score, Log-Loss e Cobertura)</b>
-                    confrontam as previsões retroativas contra a apuração final do TSE. Para o 2º Turno, essa auditoria será gerada
-                    assim que a apuração for oficializada em 25/10/2026.
+                    confrontam as previsões retroativas contra a apuração final do TSE. Para o {turno_ativo}º Turno, essa auditoria será gerada
+                    assim que a apuração oficial for carregada no sistema ({election_date.strftime("%d/%m/%Y")}).
                 </span>
             </div>
             """,
@@ -694,8 +694,8 @@ def render_act7(
             #### Formulação Estrutural do Modelo Preditivo
 
             1. **Peso Composto por Levantamento ($W_k$):**
-               $$W_k = \left(\frac{n_k}{\text{deff}_k}\right) \cdot \exp\left(-\frac{t_{\text{corte}} - t_k}{\tau}\right) \cdot w_{\text{escopo}}(a_k) \cdot w_{\text{audit}, i(k)}$$
-               Onde $n_k / \text{deff}_k$ é o tamanho efetivo da amostra, $\tau = 7\text{ dias}$ é a meia-vida temporal, $w_{\text{escopo}} \in \{1.00\text{ (Nacional)}, 0.75\text{ (Estadual)}, 0.45\text{ (Regional)}\}$ e $w_{\text{audit}, i} = \exp(-\lambda \cdot \text{EP}_{\text{T1}, i})$ é a credencial empírica pós-1º Turno.
+               $$W_k = \left(\frac{n_k}{\text{deff}_k}\right) \cdot \exp\left(-\frac{t_{\text{corte}} - t_k}{\tau}\right) \cdot w_{\text{escopo}}(a_k) \cdot w_{\text{audit}, i(k)} \cdot w_{\text{método}}(m_k)$$
+               Onde $n_k / \text{deff}_k$ é o tamanho efetivo da amostra, $\tau = 14\text{ dias}$ (via `settings.yaml`) é a constante de decaimento exponencial, $w_{\text{escopo}} \in \{1.00\text{ (Nacional)}, 0.75\text{ (Estadual)}, 0.45\text{ (Regional)}\}$, $w_{\text{método}} = 1.15$ para presencial domiciliar ($1.00$ nos demais modos) e $w_{\text{audit}, i} = \exp(-\lambda \cdot \text{EP}_{\text{T1}, i})$ é a credencial empírica pós-1º Turno.
 
             2. **De-biasing Hierárquico (House Effects + Calibração de 1º Turno):**
                $$\tilde{y}_{k, c} = y_{k, c}^{(\text{nac})} - \alpha_{\text{shrink}} \cdot \left(0.55 \cdot \hat{\delta}_{\text{T1}, i(k), c} + 0.45 \cdot \hat{\delta}_{\text{peer}, i(k), c}\right)$$

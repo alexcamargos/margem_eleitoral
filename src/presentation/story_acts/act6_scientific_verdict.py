@@ -1,4 +1,4 @@
-"""Ato 6: O Veredito Científico (Inferência Formal e Auditoria Antifraude).
+"""Ato 5 (módulo act6): O Veredito Científico (Inferência Formal e Auditoria Antifraude).
 
 Submete as divergências das pesquisas de véspera aos testes formais de hipótese estatística
 (t-Student, Wilcoxon, Binomial de cobertura e ANOVA de efeitos de casa) e sintetiza
@@ -37,10 +37,10 @@ def render_act6(
     tse_result: ResultadoOficialTSESchema | None,
     all_polls: Sequence[PesquisaEleitoralSchema] | None = None,
 ) -> None:
-    """Renderiza a narrativa e os testes estatísticos do Ato 6.
+    """Renderiza a narrativa e os testes estatísticos do Ato 5.
 
     Args:
-        eve_polls: Lista das pesquisas de véspera avaliadas (campo até 72h).
+        eve_polls: Lista das pesquisas de véspera avaliadas (campo até 3 dias antes da eleição).
         tse_result: Resultado oficial apurado pelo TSE (ou None/pendente se eleição em andamento).
         all_polls: Lista opcional de todas as pesquisas da campanha para estimativa de late swing.
 
@@ -57,13 +57,13 @@ def render_act6(
             """
             <div style="background-color: #1A202C; border-left: 4px solid #F59E0B; padding: 18px 20px; border-radius: 8px; margin-top: 15px; margin-bottom: 25px;">
                 <div style="color: #FBBF24; font-weight: 700; font-size: 15px; margin-bottom: 6px;">
-                    ⏳ Aguardando Totalização Oficial das Urnas pelo TSE (25/10/2026)
+                    ⏳ Aguardando Totalização Oficial das Urnas pelo TSE
                 </div>
                 <div style="color: #E2E8F0; font-size: 13.5px; line-height: 1.6;">
-                    O diagnóstico inferencial antifraude e os <b>testes formais de hipótese estatística</b>
+                    O diagnóstico inferencial e os <b>testes formais de hipótese estatística</b>
                     (Teste $t$ pareado de Student, Teste de Wilcoxon dos resíduos e decomposição de <i>Total Survey Error</i> de Groves et al.)
                     dependem da confrontação formal entre as estimativas das pesquisas e o dado oficial apurado da urna.<br>
-                    Assim que a apuração do 2º Turno for concluída no dia 25/10/2026, os testes serão calculados e exibidos em tempo real.
+                    Assim que a apuração oficial deste pleito estiver disponível no sistema, os testes serão calculados e exibidos.
                 </div>
             </div>
             """,
@@ -85,7 +85,7 @@ def render_act6(
 
     if not eve_polls:
         st.info(
-            "Nenhuma pesquisa eleitoral foi realizada na janela de véspera (<= 72h) para este pleito."
+            "Nenhuma pesquisa eleitoral foi realizada na janela de véspera (<= 3 dias) para este pleito."
         )
         return
 

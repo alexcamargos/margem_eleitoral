@@ -39,9 +39,6 @@ def create_win_probability_distribution_chart(
 
     Returns:
         go.Figure: Figura Plotly interativa formatada em dark mode.
-
-    Raises:
-        None.
     """
     fig = go.Figure()
     top_cands = forecast.candidatos[:2]
@@ -166,9 +163,6 @@ def create_backtest_convergence_chart(backtest_df: pl.DataFrame) -> go.Figure:
 
     Returns:
         go.Figure: Figura Plotly com duplo eixo Y em dark mode.
-
-    Raises:
-        None.
     """
     fig = make_subplots(specs=[[{"secondary_y": True}]])
 
@@ -296,9 +290,6 @@ def create_electoral_college_regional_chart(
 
     Returns:
         go.Figure: Figura Plotly interativa em dark mode.
-
-    Raises:
-        None.
     """
     fig = go.Figure()
     if not regional_slices or not top_candidates:

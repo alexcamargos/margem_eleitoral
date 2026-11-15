@@ -119,9 +119,6 @@ def create_sensitivity_forest_plot(
 
     Returns:
         go.Figure: Figura Plotly interativa formatada em tema escuro.
-
-    Raises:
-        None.
     """
     fig = go.Figure()
 
@@ -251,12 +248,6 @@ def render_sensitivity_analysis_section(
         polls: Lista opcional de pesquisas ativas.
         candidate_a: Nome do candidato A (padrão: 'Lula').
         candidate_b: Nome do candidato B (padrão: 'Flávio').
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     st.markdown(SENSITIVITY_CSS, unsafe_allow_html=True)
 

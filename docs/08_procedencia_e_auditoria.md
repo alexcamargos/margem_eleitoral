@@ -1,0 +1,9 @@
+# Procedência e auditoria dos dados
+
+O resultado presidencial do segundo turno de 2026 foi conferido com o JSON do TSE indicado no arquivo processado. O snapshot bruto é identificado pelo SHA-256 da resposta; `fonte_gerada_em` é a data informada pelo TSE e `coletado_em` é a data da coleta. A aplicação lê uma cópia local, não uma consulta em tempo real. A apuração só é marcada como concluída quando o TSE informa estado final e todas as seções estão totalizadas. Arquivos históricos anteriores sem esses metadados não permitem comprovar a data de coleta.
+
+O inventário `data/auditoria/pesquisas_2026_feed.csv` contém as pesquisas presentes no feed e começa com verificações independentes pendentes. Para cada linha, conferir no PesqEle registro, instituto, datas, amostra e abrangência; conferir na publicação original os percentuais, sua base e os links. Registrar situação, data, responsável e divergências no CSV. Uma pesquisa registrada não é necessariamente publicada e o registro não comprova seus percentuais. Não marcar como conferida com base apenas no campo `verificado` do próprio feed. A conclusão da auditoria exige conferir também as pesquisas exibidas provenientes de outras bases.
+
+O timestamp do feed descreve apenas a atualização declarada naquele arquivo e não comprova a atualização do Parquet ou a execução de um agendador. Não há rotina periódica configurada neste repositório. Se uma rotina externa for instalada, registrar suas tentativas, sucessos e falhas independentemente do conteúdo do feed e verificar sua operação antes de anunciar atualização automática.
+
+Para atualizar manualmente o resultado oficial, execute `uv run margem sync --year 2026 --turno 2 --official`. A resposta bruta é armazenada por hash e o resultado normalizado recebe os metadados da mesma coleta. Antes de publicar, revise os indicadores e confirme as pesquisas nas fontes originais.

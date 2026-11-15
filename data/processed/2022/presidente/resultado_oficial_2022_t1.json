@@ -13,5 +13,11 @@
     "Ciro Gomes": 3.04,
     "Outros": 1.17
   },
-  "apuracao_concluida": true
+  "apuracao_concluida": true,
+  "fonte_url": null,
+  "fonte_gerada_em": null,
+  "coletado_em": null,
+  "secoes_totalizadas_pct": null,
+  "status_fonte": null,
+  "snapshot_sha256": null
 }

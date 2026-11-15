@@ -19,14 +19,8 @@ from src.transformations.schemas import MetodologiaEnum, PesquisaEleitoralSchema
 def create_sample_poll_t2() -> PesquisaEleitoralSchema:
     """Cria uma instância de exemplo de pesquisa para o 2º Turno.
 
-    Args:
-        None.
-
     Returns:
         PesquisaEleitoralSchema: Instância válida de pesquisa.
-
-    Raises:
-        None.
     """
     return PesquisaEleitoralSchema(
         id_registro_tse="BR-04612/2026",
@@ -56,14 +50,8 @@ def create_sample_poll_t2() -> PesquisaEleitoralSchema:
 def create_sample_poll_t1() -> PesquisaEleitoralSchema:
     """Cria uma instância de exemplo de pesquisa para o 1º Turno com múltiplos candidatos.
 
-    Args:
-        None.
-
     Returns:
         PesquisaEleitoralSchema: Instância válida de pesquisa.
-
-    Raises:
-        None.
     """
     return PesquisaEleitoralSchema(
         id_registro_tse="BR-01234/2026",
@@ -91,17 +79,7 @@ def create_sample_poll_t1() -> PesquisaEleitoralSchema:
 
 
 def test_format_field_period_pt() -> None:
-    """Testa a formatação em português do intervalo de datas de campo.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Testa a formatação em português do intervalo de datas de campo."""
     # Mesmo mês
     s1 = _format_field_period_pt(date(2026, 10, 16), date(2026, 10, 20))
     assert s1 == "campo de 16 a 20 de outubro"
@@ -116,17 +94,7 @@ def test_format_field_period_pt() -> None:
 
 
 def test_format_site_since() -> None:
-    """Testa a formatação da data/hora de publicação ou inclusão no agregador.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Testa a formatação da data/hora de publicação ou inclusão no agregador."""
     # Com ISO contendo timezone
     s1 = _format_site_since("2026-10-21T07:00:35-03:00", date(2026, 10, 21))
     assert s1 == "No site desde 21/10 às 07h00"
@@ -137,17 +105,7 @@ def test_format_site_since() -> None:
 
 
 def test_load_extra_feed_metadata() -> None:
-    """Verifica o carregamento seguro dos metadados extras do feed.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica o carregamento seguro dos metadados extras do feed."""
     data = _load_extra_feed_metadata(2026)
     assert isinstance(data, dict)
     assert "pesquisas_by_tse" in data
@@ -156,17 +114,7 @@ def test_load_extra_feed_metadata() -> None:
 
 
 def test_compute_poll_weights_normalization() -> None:
-    """Verifica se os pesos relativos das pesquisas somam 100%.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica se os pesos relativos das pesquisas somam 100%."""
     p1 = create_sample_poll_t2()
     p2 = create_sample_poll_t1()
 
@@ -178,33 +126,13 @@ def test_compute_poll_weights_normalization() -> None:
 
 
 def test_compute_poll_weights_empty() -> None:
-    """Verifica comportamento com lista vazia de pesquisas.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica comportamento com lista vazia de pesquisas."""
     weights = _compute_poll_weights([])
     assert weights == {}
 
 
 def test_build_poll_card_html_t2() -> None:
-    """Valida a estrutura HTML do cartão para pesquisa de 2º Turno.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a estrutura HTML do cartão para pesquisa de 2º Turno."""
     p = create_sample_poll_t2()
     extra_feed = {
         "pesquisas_by_tse": {
@@ -237,17 +165,7 @@ def test_build_poll_card_html_t2() -> None:
 
 
 def test_build_poll_card_html_t1() -> None:
-    """Valida a estrutura HTML do cartão para pesquisa de 1º Turno (múltiplos candidatos).
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a estrutura HTML do cartão para pesquisa de 1º Turno (múltiplos candidatos)."""
     p = create_sample_poll_t1()
     html = _build_poll_card_html(poll=p, weight_pct=10.0, extra_feed_data={}, turno_num=1)
 
@@ -265,12 +183,6 @@ def test_render_polls_list_content(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_md = mocker.patch("streamlit.markdown")
     mocker.patch("streamlit.text_input", return_value="")
@@ -290,12 +202,6 @@ def test_render_polls_list_content_empty(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mocker.patch("streamlit.markdown")
     mock_info = mocker.patch("streamlit.info")
@@ -310,12 +216,6 @@ def test_render_polls_modal(mocker: MockerFixture) -> None:
 
     Args:
         mocker: Fixture do pytest-mock.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_content = mocker.patch(
         "src.presentation.components.polls_list_modal.render_polls_list_content"

@@ -65,12 +65,6 @@ def test_render_act2_turno2(
     Args:
         mocker: Fixture do pytest-mock.
         sample_eve_polls_2026: Fixture com pesquisas.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     # Adapta as pesquisas para turno 2
     t2_polls = [p.model_copy(update={"turno": 2}) for p in sample_eve_polls_2026]
@@ -164,12 +158,6 @@ def test_render_act5_with_institute_selection(
         sample_eve_polls_2026: Fixture com pesquisas eleitorais de véspera.
         sample_historical_campaign_polls_2026: Fixture com pesquisas históricas.
         sample_tse_result_2026: Fixture com apuração oficial do TSE.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     eve_polls = sample_eve_polls_2026
     all_polls = sample_historical_campaign_polls_2026 + eve_polls
@@ -203,14 +191,7 @@ def test_render_act5_with_institute_selection(
 
 
 def test_on_close_institute_detail_callback() -> None:
-    """Valida que o callback de fechamento incrementa a versão da tabela de forma segura sem erro de estado.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida que o callback de fechamento incrementa a versão da tabela de forma segura sem erro de estado."""
     import streamlit as st
 
     from src.presentation.story_acts.act5_error_anatomy import _on_close_institute_detail
@@ -235,12 +216,6 @@ def test_render_act6(
         sample_eve_polls_2026: Fixture com pesquisas de véspera.
         sample_historical_campaign_polls_2026: Fixture com histórico de campanha (>14 dias).
         sample_tse_result_2026: Fixture com resultado oficial apurado.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     eve_polls = sample_eve_polls_2026
     all_polls = sample_historical_campaign_polls_2026 + eve_polls
@@ -282,12 +257,6 @@ def test_render_act6_with_pre_eve_polls(
         mocker: Fixture de mock do pytest-mock.
         sample_eve_polls_2026: Fixture com pesquisas de véspera.
         sample_tse_result_2026: Fixture com resultado oficial do TSE.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     eve_polls = sample_eve_polls_2026
     c1 = sorted(
@@ -344,12 +313,6 @@ def test_render_act7(
         sample_eve_polls_2026: Fixture com pesquisas de véspera.
         sample_historical_campaign_polls_2026: Fixture com histórico de campanha.
         sample_tse_result_2026: Fixture com resultado oficial do TSE.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     from datetime import date
 
@@ -409,12 +372,6 @@ def test_render_act7_empty_polls(
     Args:
         mocker: Fixture de mock do pytest-mock.
         sample_tse_result_2026: Fixture com resultado oficial do TSE.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     from datetime import date
 

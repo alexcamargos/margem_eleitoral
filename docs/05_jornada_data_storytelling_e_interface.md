@@ -43,7 +43,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
   * Intenção real no universo ($p_{\text{real}}$ de $30\%$ a $70\%$);
   * Efeito de delineamento ($deff$ de $1{,}0$ a $2{,}0$);
   * Número de pesquisas simuladas ($200$ a $2{.}000$).
-* **Entrega Cognitiva:** O usuário visualiza o histograma das amostras simuladas convergindo perfeitamente para a curva normal em forma de sino, compreendendo por que $95\%$ dos levantamentos caem dentro da margem teórica calculada.
+* **Entrega Cognitiva:** O usuário visualiza o histograma das amostras simuladas comparado à curva normal teórica e às faixas calculadas sob as hipóteses da simulação.
 
 ### Ato 1: O Filme da Eleição (Agregador Dinâmico)
 * **Objetivo:** Demonstrar que pesquisas capturam momentos voláteis e não o resultado final estático, ensinando a enxergar a trajetória longitudinal e não levantamentos isolados.
@@ -62,11 +62,11 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
 * **Componentes Interativos:**
   * **Gráfico de Halteres (*Dumbbell / Cleveland Dot Plot*):** Exibe a rejeição de cada concorrente instituto a instituto em linha horizontal conectando os dois pontos (`src/presentation/components/dumbbell_chart.py`);
   * **Cards Executivos de Rejeição Média:** Exibe a média aritmética da rejeição de cada candidato e a vantagem relativa em pontos;
-  * **Teto Eleitoral Teórico:** Mede o teto máximo atingível ($\text{Teto}_i = 100\% - \text{Rejeição}_i$), indicando a inviabilidade de vitórias sem reversão de aversão política.
+  * **Teto Eleitoral Teórico:** Calcula a referência $\text{Teto}_i = 100\% - \text{Rejeição}_i$; a rejeição declarada pode mudar.
 
 ### Ato 3: A Prova dos Fatos (Pesquisas de Véspera vs. Urna)
 * **Objetivo:** Confrontar de forma honesta as últimas estimativas divulgadas pelos institutos com o resultado oficial apurado pelo Tribunal Superior Eleitoral.
-* **Critério de Inclusão Científica:** Estritamente pesquisas cujo campo de coleta encerrou a no máximo 72 horas antes da abertura das urnas ($t_{\text{eleição}} - t_{\text{fim\_campo}} \le 3\text{ dias}$).
+* **Critério de Inclusão Científica:** Pesquisas com fim de campo entre três dias antes e o próprio dia da eleição, inclusive. A regra usa datas, não horas, e permite várias pesquisas do mesmo instituto.
 * **Componente Interativo:** *Forest Plot de Véspera* (`src/presentation/components/forest_plot.py`).
 * **Elementos Visuais:**
   * Eixo Y: Nomes dos institutos ordenados por proximidade temporal da eleição;
@@ -79,7 +79,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
 ### Ato 4: Anatomia do Erro e Auditoria de Institutos
 * **Objetivo:** Fornecer um painel aprofundado de auditoria e responsabilização dos institutos em duas camadas complementares:
   1. *Camada de Impacto Eleitoral:* Erro Ponderado multivariado ($EP = (1-a)D + aF + 0{,}5X$) e calibração estocástica dinâmica via simulação de Monte Carlo.
-  2. *Camada de Auditoria Científica:* Métricas consagradas WAPOR/AAPOR ($M_3$, $M_5$, Log-Odds $A$) e taxas de acerto da margem.
+  2. *Camada de Auditoria Científica:* Métricas de Mosteller ($M_3$, $M_5$) e Martin, Traugott e Mockabee (Log-Odds $A$) e taxas de acerto da margem.
 * **Componentes Visuais:**
   * **Gráfico de Barras Segmentadas de Erro Ponderado:** Decomposição visual dos erros divididos por faixas (*Abaixo do Típico* vs. *Erro Típico*) com a linha tracejada da *Faixa do Acaso ($P_{90}$)* derivada via Monte Carlo (`src/presentation/components/bar_error_chart.py`);
   * **Tabela Interativa e Auditável:** Tabela classificatória com busca, ordenação dinâmica por qualquer métrica de erro, data de campo e tamanho de amostra;
@@ -87,20 +87,20 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
   * **Caixa Metodológica Expansível:** Memorial com todas as equações matemáticas exibidas em LaTeX para conferência técnica imediata.
 
 ### Ato 5: O Veredito Científico (Diagnóstico do TSE)
-* **Objetivo:** Sintetizar o diagnóstico formal de inferência estatística respondendo de forma conclusiva à pergunta: *"Divergências pontuais configuram fraude eleitoral?"*.
+* **Objetivo:** Apresentar testes inferenciais e componentes descritivos das diferenças entre pesquisa e resultado.
 * **Bateria de Diagnósticos Automatizados:**
   * Cards interativos com resultados do Teste $t$ de Student pareado, Teste de Wilcoxon e Teste Binomial exato;
   * Tabela de Análise de Variância (ANOVA de Tipo II) para isolar efeitos sistemáticos de institutos (*house effects*) e metodologia;
-  * Decomposição formal do Total Survey Error ($MSE = \text{Bias}^2 + \text{Var}_{\text{Amostral}} + \text{Var}_{\text{Late Swing}} + \text{Var}_{\text{Estrutural}}$);
-  * Parecer conclusivo fundamentado nos dados sobre abstenção diferencial e volatilidade de última hora.
+  * Decomposição descritiva: o código calcula $MSE = \text{Bias}^2 + \text{Var}_{\text{Empírica}}$ e informa os demais indicadores separadamente;
+  * Interpretação condicionada às hipóteses; os testes não identificam causas nem comprovam ou descartam fraude.
 
 ### Ato 6: Modelo Preditivo & Previsão Eleitoral
 * **Objetivo:** Projetar o desfecho da eleição utilizando um modelo estado-espaço com pós-estratificação pelo Colégio Eleitoral do TSE, calibração empírica pós-1º Turno e simulação de Monte Carlo com caudas pesadas.
 * **Componentes Visuais:**
-  * **Card de Projeção Waterfall:** Visualiza a contribuição líquida de cada macrorregião (SE, NE, S, N, CO) para a formação da maioria nacional (`src/presentation/components/waterfall_projection_card.py`);
+  * **Card de Projeção Waterfall:** Apresenta componentes da conta da projeção; pode usar dados de feed específico (`src/presentation/components/waterfall_projection_card.py`);
   * **Gráficos de Densidade Probabilística:** Curvas de distribuição com caudas pesadas ($t$-Student, $\nu=5$) e probabilidade empírica de vitória;
-  * **Tabela de Análise de Sensibilidade Metodológica:** Compara a projeção do modelo Principal contra 12 variantes metodológicas ($S0$ a $S11$) (`src/presentation/components/sensitivity_table_card.py`);
-  * **Painel de Validação Retroativa (Point-in-Time Backtesting):** Demonstra o comportamento preditivo do modelo em diferentes datas de corte históricas ($T-30$ a $T-1$) sem vazamento de dados futuros.
+  * **Tabela de Análise de Sensibilidade Metodológica:** Apresenta a linha principal e 12 variantes ($S0$ a $S11$), vindas de feed ou valores fixos de contingência (`src/presentation/components/sensitivity_table_card.py`);
+  * **Painel de Validação Retroativa (Point-in-Time Backtesting):** Mostra métricas em datas de corte ($T-30$ a $T-1$); o filtro usa fim de campo, sem verificar data de divulgação.
 
 ---
 
@@ -112,7 +112,7 @@ A aplicação conta com dois modais de acesso rápido presentes no cabeçalho e 
    * Exibe a lista exaustiva de todas as pesquisas analisadas, com filtros por instituto, metodologia, período e visualização dos votos brutos, válidos, amostra e link oficial de registro no PesqEle do TSE.
 2. **Modal de Documentação e Metodologia (`src/presentation/components/documentation_modal.py`):**
    * Acionado via botão "📖 Consultar Metodologia";
-   * Apresenta duas abas temáticas: uma estratégica não-técnica e outra matemática avançada com todas as formulações em LaTeX.
+   * Apresenta as abas Como interpretar e Métodos e fórmulas.
 
 ---
 
@@ -137,14 +137,14 @@ A interface adota a estética de **jornalismo analítico profissional em Dark Mo
 
 ## Sincronização Contínua, Multi-Cargos e Multi-Ciclos
 
-Para viabilizar o acompanhamento contínuo da eleição em tempo real e a expansão para outros pleitos, a barra lateral da aplicação integra um módulo de controle:
+A barra lateral da aplicação concentra os filtros de recorte eleitoral e o acesso rápido aos modais de apoio, enquanto a inserção manual e a sincronização explícita operam via camada de dados e CLI:
 
-1. **Seletor de Ano, Cargo e Estado (UF):**
-   * Permite alternar instantaneamente entre os ciclos eleitorais de **2018**, **2022** e **2026**;
-   * Permite alternar entre os cargos de **Presidente**, **Governador** e **Senador**;
-   * Para cargos subnacionais (Governador e Senador), ativa dinamicamente a filtragem por **Estado (UF)** com mapeamento automático de todas as 27 unidades federativas.
-2. **Formulário de Inserção de Pesquisa em Tempo Real:**
-   * Permite cadastrar um novo levantamento de 2º Turno informando registro no TSE, instituto, metodologia, tamanho de amostra e percentuais brutos dos concorrentes.
-   * O sistema valida as entradas contra o `ElectoralGatekeeper` (rejeitando multi-candidatos no 2T e conferindo fechamento ~100%), recalcula os votos válidos com validação estrita via Pydantic e injeta os dados na sessão.
-3. **Integração com Dados Abertos do TSE e Feeds Web:**
-   * Sincronização direta de novas pesquisas via API/Portal de Dados Abertos do TSE ou feed web aberto.
+1. **Seletor de Ano, Cargo, Estado (UF) e Turno:**
+   * Permite alternar entre os ciclos eleitorais de **2018**, **2022** e **2026** e entre os cargos de **Presidente**, **Governador** e **Senador**;
+   * Para cargos subnacionais (Governador e Senador), `get_available_states_for_cargo` lista as unidades federativas efetivamente presentes no arquivo Parquet processado do cargo e ano (recorrendo à lista completa das 27 UFs apenas em fallback);
+   * Resultados oficiais do TSE (`resultado_oficial_*.json`) e bases de rejeição (`rejeicao_*.json`) estão disponíveis atualmente apenas para **Presidente** (rejeição somente em 2022 e 2026). Para cargos subnacionais ou ciclos sem apuração concluída, os Atos 2, 3, 4 e 5 exibem avisos de indisponibilidade ou espera.
+2. **Acesso Rápido na Barra Lateral:**
+   * Botões dedicados abrem o guia **Como funcionam as pesquisas?**, o modal **Consultar Pesquisas** e o modal **Consultar Metodologia**, além de exibirem os cards resumidos da apuração do TSE e do censo do PesqEle quando disponíveis.
+3. **Sincronização e Cadastro via Dados/CLI:**
+   * Durante o carregamento de Presidente no 2º Turno, `data_loader.py` pode acionar `sync_official_second_round_polls` automaticamente;
+   * O cadastro manual de novas pesquisas sob validação do `ElectoralGatekeeper` e a sincronização explícita com feeds web ou dados abertos do TSE são executados pelo terminal por meio de `uv run margem add-poll` e `uv run margem sync` (sem formulário de entrada na interface gráfica).

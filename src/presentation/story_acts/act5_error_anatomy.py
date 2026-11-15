@@ -12,6 +12,7 @@ Implementa a visualização refinada em duas camadas complementares:
 """
 
 from datetime import date, timedelta
+from html import escape
 from typing import Any, Sequence
 
 import numpy as np
@@ -112,32 +113,38 @@ def _render_institute_detail(
     d_str = f"{d_val:.2f}" if isinstance(d_val, (int, float)) else str(d_val)
     f_str = f"{f_val:.2f}" if isinstance(f_val, (int, float)) else str(f_val)
     x_str = f"{x_val:.2f}" if isinstance(x_val, (int, float)) else str(x_val)
-    est_snippet = f"<span style='color: #94A3B8;'>| &nbsp; {cands_est}</span>" if cands_est else ""
+    est_snippet = f"<span style='color: #94A3B8;'>| &nbsp; {escape(str(cands_est))}</span>" if cands_est else ""
+    metrics_html = (
+        f'<span>EP: <b style="color: #F8FAFC;">{escape(ep_str)} p.p.</b></span>'
+        f'<span>D: <b style="color: #F8FAFC;">{escape(d_str)}</b></span>'
+        f'<span>F: <b style="color: #F8FAFC;">{escape(f_str)}</b></span>'
+        f'<span>X: <b style="color: #F8FAFC;">{escape(x_str)}</b></span>'
+        f'{est_snippet}'
+        if row_data and "Erro Ponderado (EP)" in row_data
+        else ""
+    )
+    safe_institute_name = escape(institute_name)
+    safe_campo_ate = escape(str(campo_ate))
 
-    st.markdown(
+    st.html(
         f"""
         <div style="background-color: #181B20; border: 1px solid #282D37; border-left: 4px solid #38BDF8; border-radius: 8px; padding: 14px 18px; margin-top: 18px; margin-bottom: 10px;">
             <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
-                    <span style="color: #38BDF8; font-weight: 700; font-size: 17px;">▼ {institute_name}</span>
-                    <span style="color: #94A3B8; font-size: 13px; background-color: #242933; padding: 2px 8px; border-radius: 4px;">Campo até {campo_ate}</span>
+                    <span style="color: #38BDF8; font-weight: 700; font-size: 17px;">▼ {safe_institute_name}</span>
+                    <span style="color: #94A3B8; font-size: 13px; background-color: #242933; padding: 2px 8px; border-radius: 4px;">Campo até {safe_campo_ate}</span>
                 </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: #CBD5E1;">
-                    <span>EP: <b style="color: #F8FAFC;">{ep_str} p.p.</b></span>
-                    <span>D: <b style="color: #F8FAFC;">{d_str}</b></span>
-                    <span>F: <b style="color: #F8FAFC;">{f_str}</b></span>
-                    <span>X: <b style="color: #F8FAFC;">{x_str}</b></span>
-                    {est_snippet}
+                    {metrics_html}
                 </div>
             </div>
             <div style="color: #94A3B8; font-size: 13px; line-height: 1.5; border-top: 1px solid #282D37; padding-top: 8px; margin-top: 8px;">
-                <b>{institute_name}:</b> {n_polls_camp} {"pesquisa" if n_polls_camp == 1 else "pesquisas"} de {min_camp_str} até a eleição.
+                <b>{safe_institute_name}:</b> {n_polls_camp} {"pesquisa" if n_polls_camp == 1 else "pesquisas"} de {min_camp_str} até a eleição.
                 Votos válidos calculados do mesmo jeito em toda a campanha (indecisos distribuídos na proporção),
                 por isso podem diferir dos válidos publicados usados no cálculo do erro.
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     available_cands = [c for c in tse_result.resultado_nominal.keys() if c != "Outros"]
@@ -195,8 +202,8 @@ def render_act5(
     Raises:
         None.
     """
+    st.markdown("## Ato 4: Anatomia do Erro e Auditoria de Institutos")
     if tse_result is None or not getattr(tse_result, "apuracao_concluida", True):
-        st.markdown("## Ato 4: Anatomia do Erro e Auditoria de Institutos")
         st.markdown(
             """
             <div style="background-color: #1A202C; border-left: 4px solid #F59E0B; padding: 18px 20px; border-radius: 8px; margin-top: 15px; margin-bottom: 25px;">

@@ -25,9 +25,6 @@ def create_sampling_simulator_figure(
 
     Returns:
         go.Figure: Histograma das estimativas amostrais com curva gaussiana teórica.
-
-    Raises:
-        None.
     """
     p_prob = p_true / 100.0
 

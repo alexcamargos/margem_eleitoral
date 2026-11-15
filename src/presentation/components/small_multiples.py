@@ -21,9 +21,6 @@ def _format_ptbr_num(val: float, include_sign: bool = True) -> str:
 
     Returns:
         str: String formatada (ex.: '+1,7', '-3,0', '0,0').
-
-    Raises:
-        None.
     """
     if abs(val) < 0.05:
         return "0,0"
@@ -49,9 +46,6 @@ def create_small_multiples_grid(
 
     Returns:
         go.Figure: Figura Plotly com grade responsiva de 4 colunas.
-
-    Raises:
-        None.
     """
     # Normalização de dados para formato uniforme
     institutes_data: list[dict[str, Any]] = []

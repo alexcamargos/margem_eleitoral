@@ -35,9 +35,6 @@ def create_weighted_error_bar_chart(
 
     Returns:
         go.Figure: Figura interativa Plotly configurada no estilo dark mode refinado.
-
-    Raises:
-        None.
     """
     fig = go.Figure()
 

@@ -24,9 +24,6 @@ def create_directional_bias_chart(
 
     Returns:
         go.Figure: Gráfico divergente configurado no Plotly.
-
-    Raises:
-        None.
     """
     sorted_evals = sorted(evaluations, key=lambda x: x["desvio"])
 

@@ -6,7 +6,15 @@ from unittest.mock import MagicMock
 import pytest
 from pytest_mock import MockerFixture
 
-from src.cli import build_parser, cmd_add_poll, cmd_predict, cmd_process, cmd_status, cmd_sync
+from src.cli import (
+    build_parser,
+    cmd_add_poll,
+    cmd_collect,
+    cmd_predict,
+    cmd_process,
+    cmd_status,
+    cmd_sync,
+)
 
 
 def test_build_parser_subcommands() -> None:
@@ -21,6 +29,7 @@ def test_build_parser_subcommands() -> None:
     assert "add-poll" in commands
     assert "process" in commands
     assert "predict" in commands
+    assert "collect" in commands
 
 
 def test_cmd_status_execution(capsys: pytest.CaptureFixture[str]) -> None:
@@ -150,3 +159,25 @@ def test_cmd_add_poll_execution(mocker: MockerFixture, capsys: pytest.CaptureFix
     captured = capsys.readouterr()
     assert "Inserindo Nova Pesquisa Divulgada" in captured.out
     assert "Votos Válidos Calculados" in captured.out
+
+
+def test_cmd_collect_execution(mocker: MockerFixture, capsys: pytest.CaptureFixture[str]) -> None:
+    """Valida a execução do subcomando collect delegando ao MultiOfficeCollector.
+
+    Args:
+        mocker: Fixture do pytest-mock.
+        capsys: Fixture de captura de saída padrão do pytest.
+    """
+    mock_sync = mocker.patch(
+        "src.cli.MultiOfficeCollector.run_full_sync",
+        return_value={"presidente_2026": {"total": 10, "status": "OK"}},
+    )
+    parser = build_parser()
+    args = parser.parse_args(["collect", "--cargos", "presidente", "--anos", "2026"])
+    cmd_collect(args)
+
+    mock_sync.assert_called_once_with()
+    captured = capsys.readouterr()
+    assert "Sincronização e Extensão Multi-Cargo de Pesquisas Eleitorais" in captured.out
+    assert "presidente_2026" in captured.out
+    assert "[OK] Base de dados atualizada com sucesso!" in captured.out

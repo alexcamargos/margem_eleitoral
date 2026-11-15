@@ -68,7 +68,9 @@ def test_parse_sensitivity_variants_from_feed_invariants() -> None:
         None.
     """
     repo_root = Path(__file__).resolve().parent.parent
-    feed_path = repo_root / "data" / "raw" / "2026" / "feed_pesquisas_publicadas_2026.json"
+    feed_path = (
+        repo_root / "data" / "raw" / "2026" / "presidente" / "feed_pesquisas_publicadas_2026.json"
+    )
 
     report = get_sensitivity_report(feed_path=feed_path)
     assert len(report.variantes) == 13

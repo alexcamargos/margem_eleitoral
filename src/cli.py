@@ -438,8 +438,8 @@ def cmd_predict(args: argparse.Namespace) -> None:
         for row in latest_agg.iter_rows(named=True):
             cand = row["candidato"]
             med = row["media_ponderada"]
-            p025 = row.get("ci_95_inf", 0.0)
-            p975 = row.get("ci_95_sup", 0.0)
+            p025 = row.get("ic_95_inf", 0.0)
+            p975 = row.get("ic_95_sup", 0.0)
             print(f"   * {cand}: {med:.2f}% (IC 95%: [{p025:.2f}%; {p975:.2f}%])")
 
     # 2. Modelo Preditivo Hierárquico Calibrado (Ato 6)
@@ -657,7 +657,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("--year", type=int, default=2026, help="Ano eleitoral (default: 2026)")
     p_audit.set_defaults(func=cmd_audit)
 
-    # 4. process
+    # 5. process
     p_process = subparsers.add_parser(
         "process", help="Executa o pipeline completo de processamento (ETL)"
     )
@@ -667,7 +667,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_process.set_defaults(func=cmd_process)
 
-    # 5. predict
+    # 6. predict
     p_predict = subparsers.add_parser(
         "predict", help="Ajusta e recalcula os modelos agregador e preditivo"
     )

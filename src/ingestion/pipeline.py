@@ -69,12 +69,6 @@ def run_etl_for_year(
 def main() -> None:
     """Ponto de entrada CLI para execução do ETL via terminal.
 
-    Args:
-        None.
-
-    Returns:
-        None.
-
     Raises:
         SystemExit: Em caso de argumentos inválidos ou falhas de execução.
     """

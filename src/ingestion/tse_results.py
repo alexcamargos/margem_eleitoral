@@ -49,9 +49,6 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
         Baixa o arquivo JSON oficial de totalização (br-c0001-e006257-u.json ou br-c0001-e006258-u.json),
         salva o snapshot bruto em data/raw/2026/presidente/ e extrai os percentuais e votos oficiais.
 
-        Args:
-            None.
-
         Returns:
             ResultadoOficialTSESchema: Contrato validado com os dados da apuração oficial.
 
@@ -144,9 +141,6 @@ class TSEResultsExtractor(BaseElectionDataExtractor):
 
         Para 2026 (Turnos 1 e 2), consulta primeiramente a API oficial do TSE em tempo real
         com fallback para o snapshot bruto local caso a rede esteja indisponível.
-
-        Args:
-            None.
 
         Returns:
             ResultadoOficialTSESchema: Contrato validado contendo a apuração oficial do TSE.

@@ -125,7 +125,7 @@ def compute_poll_aggregation_series(
     Returns:
         pl.DataFrame: DataFrame com colunas:
             ['data', 'candidato', 'media_ponderada', 'ic_80_inf', 'ic_80_sup',
-             'ic_95_inf', 'ic_95_sup', 'peso_total_amostras']
+             'ic_95_inf', 'ic_95_sup', 'peso_total']
 
     Raises:
         None.

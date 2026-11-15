@@ -326,7 +326,7 @@ def _clean_html_str(html_content: str) -> str:
 
 def _compute_poll_weights(
     polls: Sequence[PesquisaEleitoralSchema],
-    half_life_days: float = 7.0,
+    half_life_days: float = 14.0,
 ) -> dict[str, float]:
     """Calcula o percentual relativo de peso de cada pesquisa na amostra atual.
 
@@ -334,7 +334,7 @@ def _compute_poll_weights(
 
     Args:
         polls: Lista de pesquisas a avaliar.
-        half_life_days: Meia-vida em dias do decaimento temporal (default: 7.0).
+        half_life_days: Meia-vida em dias do decaimento temporal (default: 14.0).
 
     Returns:
         dict[str, float]: Mapeamento do id_registro_tse para seu peso relativo em percentual (0 a 100).
@@ -660,7 +660,7 @@ def render_polls_list_content(
         <div class="poll-criteria-banner">
             Só entram pesquisas {escopo_label}, de <b>{turno_label}</b>, registradas no TSE, com números conferidos na fonte.
             Se o registro citado na divulgação ainda não aparece no cadastro aberto do TSE, a pesquisa entra como pendente e sai se ele não aparecer em até 5 dias.
-            O peso de cada uma é proporcional ao número de entrevistados e cai pela metade a cada 7 dias desde o fim do campo
+            O peso de cada uma é proporcional ao número de entrevistados e cai pela metade a cada 14 dias desde o fim do campo
             (<i>pesquisas mais perto da eleição erram menos</i>).
             Quando a pesquisa divulga a rejeição, o percentual usado mistura a intenção de voto e o voto potencial
             (quem não rejeita cada candidato): metade vem do voto potencial.
@@ -703,7 +703,7 @@ def render_polls_list_content(
 
     # Filtragem e cálculo de pesos
     extra_feed_data = _load_extra_feed_metadata(year=ano_eleicao)
-    weights_map = _compute_poll_weights(polls, half_life_days=7.0)
+    weights_map = _compute_poll_weights(polls, half_life_days=14.0)
 
     filtered_polls = [
         p

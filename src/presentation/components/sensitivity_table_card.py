@@ -1,4 +1,4 @@
-"""Componente visual para exibição da Análise de Sensibilidade e Robustez (Ato 7).
+"""Componente visual para exibição da Análise de Sensibilidade e Robustez (Ato 6).
 
 Apresenta a comparação entre a regra Principal (P) e as 12 variantes metodológicas (S0 a S11):
 - Diagnóstico executivo em card dark mode com veredito de robustez.
@@ -245,7 +245,7 @@ def render_sensitivity_analysis_section(
     candidate_a: str = "Lula",
     candidate_b: str = "Flávio",
 ) -> None:
-    """Renderiza a seção completa de Análise de Sensibilidade e Robustez na Aba 7.
+    """Renderiza a seção completa de Análise de Sensibilidade e Robustez na Aba 6.
 
     Args:
         polls: Lista opcional de pesquisas ativas.

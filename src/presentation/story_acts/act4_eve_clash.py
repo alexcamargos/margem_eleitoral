@@ -32,7 +32,7 @@ def render_act4(
     Raises:
         None.
     """
-    st.markdown("## Ato 4: A Prova dos Fatos (Pesquisas de Véspera vs. Urna)")
+    st.markdown("## Ato 3: A Prova dos Fatos (Pesquisas de Véspera vs. Urna)")
 
     if tse_result is None or not getattr(tse_result, "apuracao_concluida", True):
         st.markdown(
@@ -47,7 +47,7 @@ def render_act4(
                     Como o pleito do 2º Turno ainda está em andamento, esta auditoria formal será liberada imediatamente após
                     a divulgação dos boletins de urna pelo TSE.<br>
                     Para acompanhar o cenário dinâmico atual e as projeções probabilísticas, consulte o
-                    <b>Ato 2 (Agregador Dinâmico)</b> e o <b>Ato 6 (Modelo Preditivo / Nowcasting)</b>.
+                    <b>Ato 1 (Agregador Dinâmico)</b> e o <b>Ato 6 (Modelo Preditivo / Nowcasting)</b>.
                 </div>
             </div>
             """,

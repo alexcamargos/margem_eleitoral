@@ -196,7 +196,7 @@ def render_act5(
         None.
     """
     if tse_result is None or not getattr(tse_result, "apuracao_concluida", True):
-        st.markdown("## Ato 5: Anatomia do Erro e Auditoria de Institutos")
+        st.markdown("## Ato 4: Anatomia do Erro e Auditoria de Institutos")
         st.markdown(
             """
             <div style="background-color: #1A202C; border-left: 4px solid #F59E0B; padding: 18px 20px; border-radius: 8px; margin-top: 15px; margin-bottom: 25px;">

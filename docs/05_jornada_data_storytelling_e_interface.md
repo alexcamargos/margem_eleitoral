@@ -2,23 +2,24 @@
 
 A interface da aplicação **Margem Eleitoral** foi projetada para transformar dados estatísticos complexos e modelos matemáticos de alta densidade em uma experiência fluida, acessível e esclarecedora para o cidadão comum, jornalistas, gestores e especialistas.
 
-Este documento detalha o roteiro narrativo em sete atos sequenciais, os cartões executivos superiores, os componentes visuais em Plotly e os recursos interativos de simulação, auditoria e sincronização contínua.
+Este documento detalha o roteiro narrativo em seis atos de análise e um guia independente, os cartões executivos superiores, os componentes visuais em Plotly e os recursos interativos de simulação, auditoria e sincronização contínua.
 
 ---
 
-## O Roteiro Narrativo em Sete Atos
+## O Roteiro Narrativo em Seis Atos
 
-A experiência do usuário é guiada por uma estrutura pedagógica em sete atos sequenciais, concebida para desconstruir gradualmente preconceitos e construir o entendimento científico das pesquisas eleitorais:
+O guia de amostragem fica disponível na barra lateral. A análise de cada eleição segue seis atos, concebidos para desconstruir gradualmente preconceitos e construir o entendimento científico das pesquisas eleitorais:
 
 ```mermaid
 flowchart LR
-    Act1["Ato 1: O Princípio da Incerteza\n(Tamanho da amostra e TCL)"] --> 
-    Act2["Ato 2: O Filme da Eleição\n(Agregador e Trajetória Temporal)"] --> 
-    Act3["Ato 3: Quem é Menos Rejeitado?\n(Dumbbell Plot e Teto Eleitoral)"] --> 
-    Act4["Ato 4: A Prova dos Fatos\n(Forest Plot e Cobertura de Véspera)"] --> 
-    Act5["Ato 5: Anatomia do Erro\n(Erro Ponderado e Small Multiples)"] --> 
-    Act6["Ato 6: O Veredito Científico\n(Inferência Formal e Total Survey Error)"] --> 
-    Act7["Ato 7: Modelo Preditivo\n(Nowcasting e Projeção Monte Carlo)"]
+    Guide["Guia independente: O Princípio da Incerteza\n(Tamanho da amostra e TCL)"]
+
+    Act2["Ato 1: O Filme da Eleição\n(Agregador e Trajetória Temporal)"] -->
+    Act3["Ato 2: Quem é Menos Rejeitado?\n(Dumbbell Plot e Teto Eleitoral)"] -->
+    Act4["Ato 3: A Prova dos Fatos\n(Forest Plot e Cobertura de Véspera)"] -->
+    Act5["Ato 4: Anatomia do Erro\n(Erro Ponderado e Small Multiples)"] -->
+    Act6["Ato 5: O Veredito Científico\n(Inferência Formal e Total Survey Error)"] -->
+    Act7["Ato 6: Modelo Preditivo\n(Nowcasting e Projeção Monte Carlo)"]
 ```
 
 ---
@@ -27,14 +28,14 @@ flowchart LR
 
 Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executive Story Cards** (`src/presentation/components/executive_story_cards.py`), sintetizando de forma visual e imediata:
 1. **Status Competitivo Atual:** Percentual estimado do líder e do vice-líder pelo Agregador Dinâmico Contínuo, com bandas de credibilidade de 95% e indicador de tendência diária (*momentum* em pp/dia).
-2. **Projeção do Modelo Preditivo (Ato 7):** Probabilidade de vitória calibrada ($P(\text{Vitória})$), votação esperada em votos válidos e distância até o limiar de vitória.
+2. **Projeção do Modelo Preditivo (Ato 6):** Probabilidade de vitória calibrada ($P(\text{Vitória})$), votação esperada em votos válidos e distância até o limiar de vitória.
 3. **Placar de Apuração do TSE:** Totalização oficial apurada das urnas ou contador de dias restantes para a votação com contagem de pesquisas catalogadas.
 
 ---
 
 ## Detalhamento dos Atos Narrativos
 
-### Ato 1: O Princípio da Incerteza
+### Guia independente: O Princípio da Incerteza
 * **Objetivo:** Desmistificar o dilema intuitivo de como uma amostra de $\approx 2{.}000$ entrevistados consegue representar fielmente um universo de $156$ milhões de eleitores.
 * **Componente Interativo:** *Simulador de Amostragem da Lei dos Grandes Números e Teorema Central do Limite* (`src/presentation/components/simulator.py`).
 * **Controles Interativos:**
@@ -44,7 +45,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
   * Número de pesquisas simuladas ($200$ a $2{.}000$).
 * **Entrega Cognitiva:** O usuário visualiza o histograma das amostras simuladas convergindo perfeitamente para a curva normal em forma de sino, compreendendo por que $95\%$ dos levantamentos caem dentro da margem teórica calculada.
 
-### Ato 2: O Filme da Eleição (Agregador Dinâmico)
+### Ato 1: O Filme da Eleição (Agregador Dinâmico)
 * **Objetivo:** Demonstrar que pesquisas capturam momentos voláteis e não o resultado final estático, ensinando a enxergar a trajetória longitudinal e não levantamentos isolados.
 * **Componente Interativo:** *Trend Chart do Agregador Dinâmico* (`src/presentation/components/trend_chart.py`).
 * **Recursos Visuais:**
@@ -56,14 +57,14 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
   * Filtro metodológico (Todas, Presenciais Domiciliares, Telefônicas CATI, Online);
   * Alternância entre *Votos Válidos Recalculados* e *Votos Totais Brutos*.
 
-### Ato 3: Quem é Menos Rejeitado? (Termômetro da Rejeição)
+### Ato 2: Quem é Menos Rejeitado? (Termômetro da Rejeição)
 * **Objetivo:** Auditar as taxas de rejeição ("não votaria de jeito nenhum") e compreender o impacto do teto eleitoral na disputa de 2º Turno.
 * **Componentes Interativos:**
   * **Gráfico de Halteres (*Dumbbell / Cleveland Dot Plot*):** Exibe a rejeição de cada concorrente instituto a instituto em linha horizontal conectando os dois pontos (`src/presentation/components/dumbbell_chart.py`);
   * **Cards Executivos de Rejeição Média:** Exibe a média aritmética da rejeição de cada candidato e a vantagem relativa em pontos;
   * **Teto Eleitoral Teórico:** Mede o teto máximo atingível ($\text{Teto}_i = 100\% - \text{Rejeição}_i$), indicando a inviabilidade de vitórias sem reversão de aversão política.
 
-### Ato 4: A Prova dos Fatos (Pesquisas de Véspera vs. Urna)
+### Ato 3: A Prova dos Fatos (Pesquisas de Véspera vs. Urna)
 * **Objetivo:** Confrontar de forma honesta as últimas estimativas divulgadas pelos institutos com o resultado oficial apurado pelo Tribunal Superior Eleitoral.
 * **Critério de Inclusão Científica:** Estritamente pesquisas cujo campo de coleta encerrou a no máximo 72 horas antes da abertura das urnas ($t_{\text{eleição}} - t_{\text{fim\_campo}} \le 3\text{ dias}$).
 * **Componente Interativo:** *Forest Plot de Véspera* (`src/presentation/components/forest_plot.py`).
@@ -75,7 +76,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
 * **Métrica Central em Destaque:**
   * **Taxa de Cobertura Empírica:** Percentual de intervalos de confiança que cruzam a linha da apuração oficial frente à meta nominal teórica de $95\%$, com teste binomial exato de calibração.
 
-### Ato 5: Anatomia do Erro e Auditoria de Institutos
+### Ato 4: Anatomia do Erro e Auditoria de Institutos
 * **Objetivo:** Fornecer um painel aprofundado de auditoria e responsabilização dos institutos em duas camadas complementares:
   1. *Camada de Impacto Eleitoral:* Erro Ponderado multivariado ($EP = (1-a)D + aF + 0{,}5X$) e calibração estocástica dinâmica via simulação de Monte Carlo.
   2. *Camada de Auditoria Científica:* Métricas consagradas WAPOR/AAPOR ($M_3$, $M_5$, Log-Odds $A$) e taxas de acerto da margem.
@@ -85,7 +86,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
   * **Grid de Small Multiples de Inclinação Longitudinal (Tilt):** Matriz de subplots exibindo a inclinação de cada instituto em relação ao consenso de mercado em janelas móveis de $\pm 7$ dias, com intervalo $t$-Student de $80\%$ (`src/presentation/components/small_multiples.py`);
   * **Caixa Metodológica Expansível:** Memorial com todas as equações matemáticas exibidas em LaTeX para conferência técnica imediata.
 
-### Ato 6: O Veredito Científico (Diagnóstico do TSE)
+### Ato 5: O Veredito Científico (Diagnóstico do TSE)
 * **Objetivo:** Sintetizar o diagnóstico formal de inferência estatística respondendo de forma conclusiva à pergunta: *"Divergências pontuais configuram fraude eleitoral?"*.
 * **Bateria de Diagnósticos Automatizados:**
   * Cards interativos com resultados do Teste $t$ de Student pareado, Teste de Wilcoxon e Teste Binomial exato;
@@ -93,7 +94,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
   * Decomposição formal do Total Survey Error ($MSE = \text{Bias}^2 + \text{Var}_{\text{Amostral}} + \text{Var}_{\text{Late Swing}} + \text{Var}_{\text{Estrutural}}$);
   * Parecer conclusivo fundamentado nos dados sobre abstenção diferencial e volatilidade de última hora.
 
-### Ato 7: Modelo Preditivo & Previsão Eleitoral
+### Ato 6: Modelo Preditivo & Previsão Eleitoral
 * **Objetivo:** Projetar o desfecho da eleição utilizando um modelo estado-espaço com pós-estratificação pelo Colégio Eleitoral do TSE, calibração empírica pós-1º Turno e simulação de Monte Carlo com caudas pesadas.
 * **Componentes Visuais:**
   * **Card de Projeção Waterfall:** Visualiza a contribuição líquida de cada macrorregião (SE, NE, S, N, CO) para a formação da maioria nacional (`src/presentation/components/waterfall_projection_card.py`);

@@ -158,7 +158,14 @@ def _load_feed_data(feed_path: Path | None = None) -> dict[str, Any]:
     """
     if feed_path is None:
         repo_root = Path(__file__).resolve().parent.parent.parent
-        feed_path = repo_root / "data" / "raw" / "2026" / "feed_pesquisas_publicadas_2026.json"
+        feed_path = (
+            repo_root
+            / "data"
+            / "raw"
+            / "2026"
+            / "presidente"
+            / "feed_pesquisas_publicadas_2026.json"
+        )
 
     if feed_path.exists():
         try:

@@ -1,5 +1,6 @@
-"""Testes unitários para o módulo principal da aplicação Streamlit (app.py)."""
+"""Testes unitários para o módulo principal da aplicação Streamlit e o entrypoint main.py."""
 
+import pytest
 from pytest_mock import MockerFixture
 
 from src.presentation.app import apply_custom_css, init_session_state, main, run
@@ -139,11 +140,87 @@ def test_root_main_script(mocker: MockerFixture) -> None:
     Args:
         mocker: Fixture do pytest-mock.
     """
+    mocker.patch("streamlit.runtime.exists", return_value=False)
     mock_run = mocker.patch("src.presentation.app.run")
     import main as root_main
 
-    root_main.main()
+    root_main.main([])
     mock_run.assert_called_once()
+
+
+def test_root_main_streamlit_runtime(mocker: MockerFixture) -> None:
+    """Verifica se main.py renderiza a UI diretamente quando o runtime Streamlit já existe.
+
+    Args:
+        mocker: Fixture do pytest-mock.
+    """
+    mocker.patch("streamlit.runtime.exists", return_value=True)
+    mock_app_main = mocker.patch("src.presentation.app.main")
+    mock_run = mocker.patch("src.presentation.app.run")
+    import main as root_main
+
+    root_main.main([])
+    mock_app_main.assert_called_once_with()
+    mock_run.assert_not_called()
+
+
+def test_root_main_app_subcommand_forwards_args(mocker: MockerFixture) -> None:
+    """Verifica se o subcomando app repassa flags extras para o Streamlit.
+
+    Args:
+        mocker: Fixture do pytest-mock.
+    """
+    import sys
+
+    mocker.patch("streamlit.runtime.exists", return_value=False)
+    mocker.patch("sys.argv", ["main.py"])
+    mock_run = mocker.patch("src.presentation.app.run")
+    import main as root_main
+
+    root_main.main(["app", "--server.port", "8502"])
+    assert sys.argv == ["main.py", "--server.port", "8502"]
+    mock_run.assert_called_once_with()
+
+
+def test_root_main_cli_subcommand_dispatches_to_cli(mocker: MockerFixture) -> None:
+    """Verifica se subcomandos de terminal são roteados para src.cli.main.
+
+    Args:
+        mocker: Fixture do pytest-mock.
+    """
+    import sys
+
+    mocker.patch("streamlit.runtime.exists", return_value=False)
+    mocker.patch("sys.argv", ["main.py"])
+    mock_cli = mocker.patch("main.cli_main")
+    mock_run = mocker.patch("src.presentation.app.run")
+    import main as root_main
+
+    root_main.main(["collect", "--cargos", "presidente"])
+    assert sys.argv == ["main.py", "collect", "--cargos", "presidente"]
+    mock_cli.assert_called_once_with()
+    mock_run.assert_not_called()
+
+
+def test_root_main_help_prints_usage(
+    mocker: MockerFixture, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Verifica se --help exibe a ajuda unificada sem disparar Streamlit ou CLI.
+
+    Args:
+        mocker: Fixture do pytest-mock.
+        capsys: Fixture de captura de saída padrão do pytest.
+    """
+    mocker.patch("streamlit.runtime.exists", return_value=False)
+    mock_cli = mocker.patch("main.cli_main")
+    mock_run = mocker.patch("src.presentation.app.run")
+    import main as root_main
+
+    root_main.main(["--help"])
+    captured = capsys.readouterr()
+    assert "Uso: uv run python main.py" in captured.out
+    mock_cli.assert_not_called()
+    mock_run.assert_not_called()
 
 
 def test_main_empty_polls_renders_notice_button(mocker: MockerFixture) -> None:

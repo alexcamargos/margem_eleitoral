@@ -1,6 +1,6 @@
 # Guia de Engenharia, Testes e Reprodução
 
-Este guia prático fornece as instruções detalhadas para configurar o ambiente de desenvolvimento, executar a aplicação interativa, utilizar a CLI de terminal `margem`, rodar a suíte completa de 186 testes automatizados com medição de cobertura, verificar padrões de código e executar pipelines de ingestão de dados.
+Este guia prático fornece as instruções detalhadas para configurar o ambiente de desenvolvimento, executar a aplicação interativa, utilizar a CLI de terminal `margem`, rodar a suíte de testes automatizados com medição de cobertura, verificar padrões de código e executar pipelines de ingestão de dados.
 
 ---
 
@@ -23,7 +23,7 @@ cd margem_eleitoral
 ```
 
 ### 2. Instalar Dependências e Ferramentas de Desenvolvimento
-O comando a seguir cria o ambiente virtual isolado em `.venv`, resolve todas as restrições do arquivo `pyproject.toml` e instala os pacotes de produção e desenvolvimento:
+O comando a seguir cria o ambiente virtual isolado em `.venv`, resolve todas as restrições do arquivo `pyproject.toml` e instala os pacotes de produção e de desenvolvimento (use `--group dev` ou `--all-groups` para incluir também o grupo `[dependency-groups] dev`, onde reside `playwright`):
 
 ```bash
 uv sync --extra dev
@@ -32,7 +32,6 @@ uv sync --extra dev
 ---
 
 ## Como Executar a Aplicação Interativa
-
 A aplicação foi configurada com um script de entrada nativo registrado no `pyproject.toml`, permitindo inicialização direta via terminal:
 
 ### Modo Primário Recomendado
@@ -41,9 +40,10 @@ uv run app
 ```
 
 ### Modos Alternativos Suportados
-Você também pode disparar a aplicação por meio do wrapper na raiz do projeto:
+Você também pode disparar a aplicação pelo wrapper na raiz do projeto, por `main.py` ou diretamente pelo Streamlit:
 ```bash
 uv run app.py
+# ou: uv run python main.py
 ```
 
 Ou pelo comando verboso tradicional do Streamlit:
@@ -68,11 +68,11 @@ Exibe apuração oficial, total de pesquisas disponíveis, pesquisas de véspera
 
 ### 2. Sincronizar Pesquisas Oficiais ou Feed Web
 ```bash
-# Sincronização oficial junto ao censo e repositório do TSE
+# Sincronização padrão (pesquisas do 2º turno de 2026)
 uv run margem sync --year 2026
 
-# Sincronização forçada com download do pacote bruto do TSE
-uv run margem sync --year 2026 --force
+# Sincronização oficial junto ao censo/pacote do TSE por turno
+uv run margem sync --year 2026 --official --turno 1 --force
 
 # Sincronização via feed web aberto estruturado
 uv run margem sync --year 2026 --feed-url "https://exemplo.com/feed_pesquisas.json"
@@ -92,20 +92,22 @@ uv run margem add-poll --year 2026 --turno 2 \
   --dt-inicio "2026-10-21" --dt-fim "2026-10-23" --dt-divulgacao "2026-10-24" \
   --amostra 2000 --margem 2.0 --metodologia "PRESENCIAL_DOMICILIAR" --deff 1.35 \
   --voto "Lula=47.5" --voto "Flávio Bolsonaro=48.0" \
-  --brancos-nulos 3.0 --indecisos 1.5
+  --brancos-nulos 3.0 --indecisos 1.5 \
+  --abrangencia "NACIONAL" --uf "BR" --regiao "BR"
 ```
-Aplica as validações do `ElectoralGatekeeper` (rejeitando multi-candidatos no 2T e conferindo soma ~100%), converte para votos válidos e persiste no CSV e Parquet.
+Também aceita `--tier`, `--url-fonte` e `--url-tse`. Aplica validações e acrescenta uma linha ao CSV presidencial bruto existente. Os votos são gravados somente em colunas de candidatos já presentes no cabeçalho; confira nomes e arquivo antes e depois da operação. Em seguida, solicita a atualização do Parquet.
 
 ### 5. Executar o Pipeline de Processamento (ETL)
 ```bash
 uv run margem process --year 2026 --turno 2
 ```
+*(Ao executar `src/ingestion/pipeline.py` diretamente com `--year all`, o fluxo standalone processa atualmente os ciclos `[2026, 2022]` do diretório `presidente/`.)*
 
 ### 6. Executar e Ajustar Modelos Preditivos via Terminal
 ```bash
 uv run margem predict --year 2026 --turno 2 --simulations 10000 --tau 14.0
 ```
-Gera a projeção do Agregador Dinâmico e do Modelo Preditivo Hierárquico com decomposição regional pelo Colégio Eleitoral e probabilidades de vitória via Monte Carlo.
+Gera a projeção do agregador e do modelo preditivo (suporta também `--cutoff YYYY-MM-DD`). Na CLI, `--tau` tem padrão `7.0` e é aplicado tanto a `half_life_days` do agregador quanto a `tau_days` do modelo preditivo, sobrescrevendo o padrão `14.0` de `config/settings.yaml`. O corte usa a data de fim de campo e não verifica a data de divulgação; a disponibilidade histórica requer conferência adicional.
 
 ---
 
@@ -114,7 +116,7 @@ Gera a projeção do Agregador Dinâmico e do Modelo Preditivo Hierárquico com 
 O projeto adota uma rigorosa política de garantia de qualidade (QA) baseada em testes funcionais nativos do `pytest`, sem uso do módulo legado `unittest`.
 
 ### 1. Executar Todos os Testes
-Para rodar a suíte completa de **186 testes**:
+Para rodar a suíte completa:
 
 ```bash
 uv run pytest tests/
@@ -127,63 +129,7 @@ Para medir a cobertura linha a linha sobre todos os módulos de `src/`:
 uv run pytest --cov=src --cov-report=term-missing tests/
 ```
 
-### 3. Matriz de Cobertura Atual dos Módulos
-A suíte atinge **87% de cobertura global**, avaliando 4.780 statements em 37 módulos:
-
-| Módulo Avaliado | Statements | Miss | Cobertura (%) |
-| :--- | :---: | :---: | :---: |
-| `src/__init__.py` | 0 | 0 | **100%** |
-| `src/analytics/__init__.py` | 3 | 0 | **100%** |
-| `src/analytics/aggregator_model.py` | 147 | 8 | **95%** |
-| `src/analytics/house_effects.py` | 123 | 10 | **92%** |
-| `src/analytics/hypothesis_tests.py` | 60 | 7 | **88%** |
-| `src/analytics/metrics.py` | 170 | 12 | **93%** |
-| `src/analytics/predictive_model.py` | 481 | 20 | **96%** |
-| `src/analytics/rejection_analysis.py` | 133 | 1 | **99%** |
-| `src/analytics/sensitivity_analysis.py` | 99 | 6 | **94%** |
-| `src/cli.py` | 301 | 66 | **78%** |
-| `src/ingestion/__init__.py` | 5 | 0 | **100%** |
-| `src/ingestion/base.py` | 27 | 13 | **52%** |
-| `src/ingestion/data_loader.py` | 167 | 36 | **78%** |
-| `src/ingestion/multi_office_collector.py` | 427 | 205 | **52%** |
-| `src/ingestion/pesqele_collector.py` | 237 | 17 | **93%** |
-| `src/ingestion/pipeline.py` | 46 | 14 | **70%** |
-| `src/ingestion/tse_results.py` | 80 | 8 | **90%** |
-| `src/ingestion/web_poll_extractor.py` | 219 | 32 | **85%** |
-| `src/presentation/__init__.py` | 0 | 0 | **100%** |
-| `src/presentation/app.py` | 160 | 26 | **84%** |
-| `src/presentation/components/__init__.py` | 6 | 0 | **100%** |
-| `src/presentation/components/bar_error_chart.py` | 29 | 0 | **100%** |
-| `src/presentation/components/bias_chart.py` | 14 | 0 | **100%** |
-| `src/presentation/components/documentation_modal.py` | 38 | 3 | **92%** |
-| `src/presentation/components/dumbbell_chart.py` | 61 | 0 | **100%** |
-| `src/presentation/components/executive_story_cards.py` | 163 | 5 | **97%** |
-| `src/presentation/components/forest_plot.py` | 17 | 0 | **100%** |
-| `src/presentation/components/institute_temporal_chart.py` | 77 | 11 | **86%** |
-| `src/presentation/components/phase_story_chart.py` | 40 | 4 | **90%** |
-| `src/presentation/components/polls_list_modal.py` | 181 | 15 | **92%** |
-| `src/presentation/components/predictive_charts.py` | 55 | 1 | **98%** |
-| `src/presentation/components/sensitivity_table_card.py` | 45 | 0 | **100%** |
-| `src/presentation/components/simulator.py` | 24 | 0 | **100%** |
-| `src/presentation/components/small_multiples.py` | 92 | 6 | **93%** |
-| `src/presentation/components/trend_chart.py` | 45 | 3 | **93%** |
-| `src/presentation/components/waterfall_projection_card.py` | 116 | 34 | **71%** |
-| `src/presentation/story_acts/__init__.py` | 0 | 0 | **100%** |
-| `src/presentation/story_acts/act1_uncertainty.py` | 22 | 0 | **100%** |
-| `src/presentation/story_acts/act2_election_film.py` | 115 | 16 | **86%** |
-| `src/presentation/story_acts/act3_rejection.py` | 88 | 0 | **100%** |
-| `src/presentation/story_acts/act4_eve_clash.py` | 42 | 5 | **88%** |
-| `src/presentation/story_acts/act5_error_anatomy.py` | 158 | 21 | **87%** |
-| `src/presentation/story_acts/act6_scientific_verdict.py` | 81 | 10 | **88%** |
-| `src/presentation/story_acts/act7_predictive_forecast.py` | 173 | 21 | **88%** |
-| `src/transformations/__init__.py` | 5 | 0 | **100%** |
-| `src/transformations/gatekeeper.py` | 43 | 3 | **93%** |
-| `src/transformations/normalizer.py` | 52 | 4 | **92%** |
-| `src/transformations/schemas.py` | 91 | 1 | **99%** |
-| `src/transformations/valid_votes.py` | 22 | 1 | **95%** |
-| **TOTAL GERAL** | **4.780** | **645** | **87%** |
-
-### 4. Inventário dos 25 Arquivos de Teste
+### 3. Inventário dos Arquivos de Teste
 * `tests/test_aggregator.py`: Decaimento exponencial, meias-vidas e bandas de credibilidade.
 * `tests/test_app.py`: Inicialização do estado de sessão, seletores e montagem de abas.
 * `tests/test_cli.py`: Subcomandos da CLI `margem` (`status`, `sync`, `add-poll`, `audit`, `process`, `predict`).
@@ -197,15 +143,15 @@ A suíte atinge **87% de cobertura global**, avaliando 4.780 statements em 37 m�
 * `tests/test_hypothesis_tests.py`: Testes $t$ pareado, Wilcoxon, binomial de cobertura e Total Survey Error.
 * `tests/test_metrics.py`: Conferência numérica de Mosteller $M_3$, $M_5$, Log-Odds $A$, Erro Ponderado $EP$ e Monte Carlo.
 * `tests/test_multi_office_collector.py`: Coleta multi-ano (2018, 2022, 2026) e multi-cargo (Gov/Sen).
-* `tests/test_normalizer.py`: Harmonização de institutos, fonética e taxonomia metodológica.
+* `tests/test_normalizer.py`: Harmonização de institutos, remoção de acentos Unicode e taxonomia metodológica.
 * `tests/test_phase_aggregation.py`: Agregação por fases de campanha e janelas temporais.
 * `tests/test_polls_list_modal.py`: Modal de listagem e filtragem de pesquisas catalogadas.
 * `tests/test_predictive_model.py`: Modelo estado-espaço hierárquico, Colégio Eleitoral e Monte Carlo ($t$-Student $\nu=5$).
 * `tests/test_rejection_analysis.py`: Médias de rejeição, teto eleitoral e Cleveland Dot Plot.
 * `tests/test_schemas.py`: Contratos Pydantic v2 de pesquisas, resultados oficiais e cronologia de campo.
-* `tests/test_second_round_sync.py`: Injeção de pesquisas em tempo real e reatividade no 2º Turno.
+* `tests/test_second_round_sync.py`: Sincronização de pesquisas de 2º Turno via feed/coletor e reatividade do carregador.
 * `tests/test_sensitivity_analysis.py`: Avaliação comparativa das 13 variantes metodológicas ($S0$ a $S11$).
-* `tests/test_story_acts.py`: Renderização segura e sem exceções dos 7 Atos da aplicação.
+* `tests/test_story_acts.py`: Renderização segura e sem exceções do guia e dos seis atos da aplicação.
 * `tests/test_tse_cross_validation.py`: Validação cruzada com o censo do PesqEle do TSE.
 * `tests/test_valid_votes.py`: Conversão canônica para votos válidos e expurgo de não-válidos.
 * `tests/test_waterfall_projection_card.py`: Construção do card de projeção Waterfall regional.
@@ -221,7 +167,7 @@ O projeto impõe conformidade estrita com o PEP 8 utilizando o [Ruff](https://do
 uv run ruff check src/ tests/
 ```
 
-Para formatar automaticamente eventuais desvios de espaçamento e ordenar blocos de import:
+Para formatar o código automaticamente:
 ```bash
 uv run ruff format src/ tests/
 ```
@@ -230,16 +176,17 @@ uv run ruff format src/ tests/
 
 ## Execução da Raspagem Multi-Cargo em Lote (`get.py`)
 
-Para sincronizar e expandir o banco de pesquisas em lote para múltiplos cargos e anos:
+Para sincronizar e expandir o banco de pesquisas para todos os cargos e ciclos suportados pelo `MultiOfficeCollector` (`run_full_sync()`):
 ```bash
 uv run python get.py --cargos presidente governador senador --anos 2026 2022 2018
 ```
+*(No script atual, `--cargos` e `--anos` registram o escopo solicitado no log, enquanto `run_full_sync()` executa a coleta completa configurada.)*
 
 ---
 
 ## Garantia de Reprodutibilidade Científica
 
-Para garantir que os resultados, percentis de corte da Faixa do Acaso ($P_{90}$) e intervalos estatísticos sejam $100\%$ idênticos em qualquer computador:
+Para facilitar a reprodução, registre também a versão do código, os dados de entrada, os filtros e os parâmetros:
 * **Semente Aleatória Fixa:** O gerador de números pseudo-aleatórios do NumPy na simulação estocástica de Monte Carlo utiliza semente fixa determinística (`random_seed=42`);
 * **Taxonomia Imutável:** Mapeamentos de institutos e métodos residem em arquivo de configuração estático versionado (`config/taxonomy_mapping.yaml`);
-* **Trava de Dependências:** O arquivo `uv.lock` bloqueia os hashes exatos de cada dependência do ambiente, eliminando riscos de divergências provocadas por atualizações externas de bibliotecas.
+* **Trava de Dependências:** O arquivo `uv.lock` bloqueia os hashes exatos de cada dependência do ambiente, ajudando a controlar versões; resultados podem variar com dados, ambiente ou versões.

@@ -1,6 +1,6 @@
 # Referências Bibliográficas e Normas Técnicas
 
-Este documento reúne o arcabouço bibliográfico, as normas profissionais internacionais e a legislação eleitoral brasileira que fundamentam todas as decisões metodológicas, estatísticas e de engenharia de dados do projeto **Margem Eleitoral**.
+Este documento reúne referências bibliográficas, orientações profissionais e legislação relacionadas ao projeto **Margem Eleitoral**. A citação dos códigos WAPOR e AAPOR não representa uma avaliação ou certificação de conformidade do projeto.
 
 ---
 
@@ -9,17 +9,17 @@ Este documento reúne o arcabouço bibliográfico, as normas profissionais inter
 ### 1. WAPOR (World Association for Public Opinion Research)
 * **WAPOR Code of Professional Ethics and Practices (2021):**
   * Estabelece os padrões éticos e as boas práticas metodológicas para levantamentos eleitorais globais.
-  * Determina a obrigatoriedade de divulgação pública de todos os parâmetros técnicos de campo: tamanho da amostra ($n$), margem de erro associada ao nível de confiança, método de amostragem, taxa de resposta, período exato de coleta e redação literal do questionário.
-  * Recomenda que a apuração e o cotejamento com resultados eleitorais oficiais sejam realizados estritamente sobre a base de votos válidos recalculados.
-* **WAPOR/ESOMAR Guideline on Opinion Polls and Published Surveys (2022):**
+  * O [código de ética](https://wapor.org/about-wapor/code-of-ethics/) aborda transparência e divulgação de informações metodológicas.
+  * O projeto utiliza conversão proporcional de votos válidos como escolha metodológica própria, sujeita às limitações descritas na metodologia.
+* **[WAPOR/ESOMAR Guideline on Opinion Polls and Published Surveys](https://wapor.org/publications/esomar-wapor-guide-to-opinion-polls/) (2026):**
   * Diretrizes conjuntas sobre o reporte transparente de pesquisas de opinião na imprensa e na mídia digital, alertando sobre a necessidade de contextualização das incertezas amostrais e não-amostrais.
 
 ### 2. AAPOR (American Association for Public Opinion Research)
-* **AAPOR Code of Professional Ethics and Practices (Revised 2020):**
+* **[AAPOR Code of Professional Ethics and Practices](https://aapor.org/standards-and-ethics/) (revisado em 2026):**
   * Norma de referência para transparência metodológica e reprodutibilidade científica em ciências sociais quantitativas.
 * **AAPOR Task Force on 2016 and 2020 Pre-Election Polling Reports (2017, 2021):**
   * Estudos seminais sobre erro de não-resposta diferencial, volatilidade de eleitores indecisos e a importância de modelos de probabilidade de comparecimento (*likely voter models*).
-  * Formalização das métricas padronizadas de avaliação de precisão de véspera ($M_3$, $M_5$ e Log-Odds $A$).
+  * Os relatórios discutem avaliação de pesquisas; as métricas utilizadas aqui também são descritas nas referências de Mosteller e Martin et al.
 
 ---
 
@@ -38,7 +38,7 @@ Este documento reúne o arcabouço bibliográfico, as normas profissionais inter
   * Regulamenta os procedimentos para registro e divulgação de pesquisas eleitorais, operacionalizando o Sistema de Registro de Pesquisas Eleitorais (**PesqEle**).
   * Exige o depósito de questionários, indicação de bairros e municípios sorteados, descrição das variáveis de ponderação e declaração do profissional estatístico responsável com respectivo registro no CONRE (Conselho Regional de Estatística).
 * **Resolução TSE nº 23.676, de 16 de dezembro de 2021:**
-  * Dispõe sobre o acesso público e a integridade dos dados de registro no Portal de Dados Abertos do TSE, base consumida pelo coletor automatizado deste projeto (`src/ingestion/pesqele_collector.py`).
+  * [Altera a Resolução TSE nº 23.600/2019](https://www.tse.jus.br/legislacao/compilada/res/2021/resolucao-no-23-676-de-16-de-dezembro-de-2021), que dispõe sobre pesquisas eleitorais.
 
 ---
 

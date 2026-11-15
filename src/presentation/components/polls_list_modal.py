@@ -219,7 +219,14 @@ def _load_extra_feed_metadata(year: int = 2026) -> dict[str, Any]:
         None.
     """
     repo_root = Path(__file__).resolve().parent.parent.parent.parent
-    feed_path = repo_root / "data" / "raw" / str(year) / f"feed_pesquisas_publicadas_{year}.json"
+    feed_path = (
+        repo_root
+        / "data"
+        / "raw"
+        / str(year)
+        / "presidente"
+        / f"feed_pesquisas_publicadas_{year}.json"
+    )
 
     if not feed_path.exists():
         return {"pesquisas_by_tse": {}, "vies_by_inst": {}, "fator_vies": 0.5}

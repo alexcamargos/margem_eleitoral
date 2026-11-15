@@ -15,5 +15,11 @@
     "Romeu Zema": 0.27,
     "Outros": 0.23
   },
-  "apuracao_concluida": true
+  "apuracao_concluida": true,
+  "fonte_url": "https://resultados.tse.jus.br/oficial/ele2026/6257/dados/br/br-c0001-e006257-u.json",
+  "fonte_gerada_em": "2026-10-05T12:51:47-03:00",
+  "coletado_em": "2026-11-15T17:55:11.237606-03:00",
+  "secoes_totalizadas_pct": 100.0,
+  "status_fonte": "f",
+  "snapshot_sha256": "2866703eb4fc0ad6f17f0e081a00ab1175490b0786325e700cff1d8b40d25bca"
 }

@@ -175,7 +175,8 @@ def test_render_act5_with_institute_selection(
     all_polls = sample_historical_campaign_polls_2026 + eve_polls
     tse_result = sample_tse_result_2026
 
-    mocker.patch("streamlit.markdown")
+    mock_md = mocker.patch("streamlit.markdown")
+    mock_html = mocker.patch("streamlit.html")
     mocker.patch("streamlit.columns", side_effect=lambda arg: mock_columns(mocker, arg))
     mocker.patch("streamlit.metric")
     mocker.patch("streamlit.tabs", return_value=[mocker.MagicMock(), mocker.MagicMock()])
@@ -193,6 +194,12 @@ def test_render_act5_with_institute_selection(
 
     # Deve ter chamado plotly_chart para o gráfico de barras, o gráfico do instituto selecionado e o grid de inclinação
     assert mock_chart.call_count >= 3
+    mock_md.assert_any_call("## Ato 4: Anatomia do Erro e Auditoria de Institutos")
+    assert mock_html.call_count == 2
+    electoral_html, formal_html = [call.args[0] for call in mock_html.call_args_list]
+    assert "EP:" in electoral_html
+    assert "EP:" not in formal_html
+    assert "pesquisa" in formal_html
 
 
 def test_on_close_institute_detail_callback() -> None:

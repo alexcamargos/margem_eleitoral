@@ -52,9 +52,6 @@ def _compute_simple_poll_average(
 
     Returns:
         dict[str, float]: Percentual médio simples por candidato (soma 100%).
-
-    Raises:
-        None.
     """
     valid = [p for p in polls if p.data_fim_campo <= cutoff_date]
     if not valid:
@@ -85,12 +82,6 @@ def render_act7(
         t1_polls: Pesquisas do 1º Turno para calibração empírica de institutos no 2º Turno.
         t1_tse_result: Resultado oficial do 1º Turno para calibração de viés e pesos de auditoria.
         t1_election_date: Data oficial do 1º Turno.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     st.markdown("## Ato 6: Modelo Preditivo & Previsão Eleitoral (Agregado Multi-Escopo Calibrado)")
 

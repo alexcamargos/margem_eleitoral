@@ -10,17 +10,7 @@ from src.transformations.schemas import TierFonteEnum
 
 
 def test_tse_cross_validation_2026_census() -> None:
-    """Valida que todas as pesquisas de 2026 coincidem com os protocolos oficiais do TSE.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida que todas as pesquisas de 2026 coincidem com os protocolos oficiais do TSE."""
     collector = PesqEleCollector(year=2026)
     census_df = get_tse_registration_census(year=2026)
     audit = collector.cross_validate_with_tse_census(census_df=census_df)
@@ -33,17 +23,7 @@ def test_tse_cross_validation_2026_census() -> None:
 
 
 def test_tse_cross_validation_2022_census() -> None:
-    """Valida que todas as pesquisas de 2022 coincidem com os protocolos oficiais do TSE.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida que todas as pesquisas de 2022 coincidem com os protocolos oficiais do TSE."""
     collector = PesqEleCollector(year=2022)
     census_df = get_tse_registration_census(year=2022)
     audit = collector.cross_validate_with_tse_census(census_df=census_df)
@@ -56,17 +36,7 @@ def test_tse_cross_validation_2022_census() -> None:
 
 
 def test_tier_source_hierarchy_and_urls_2026() -> None:
-    """Valida a atribuição da hierarquia de fontes (Tier 1 a 4) e URLs das pesquisas de 2026.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a atribuição da hierarquia de fontes (Tier 1 a 4) e URLs das pesquisas de 2026."""
     _, _, polls_26 = get_election_dataset(year=2026, turno=1, include_subnational=True)
     assert len(polls_26) > 0
 
@@ -80,17 +50,7 @@ def test_tier_source_hierarchy_and_urls_2026() -> None:
 
 
 def test_tier_source_hierarchy_and_urls_2022() -> None:
-    """Valida a atribuição da hierarquia de fontes (Tier 1 a 4) e URLs das pesquisas de 2022.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Valida a atribuição da hierarquia de fontes (Tier 1 a 4) e URLs das pesquisas de 2022."""
     _, _, polls_22 = get_election_dataset(year=2022, turno=1, include_subnational=True)
     assert len(polls_22) > 0
 

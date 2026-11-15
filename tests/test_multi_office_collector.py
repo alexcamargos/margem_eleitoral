@@ -19,12 +19,6 @@ def test_multi_office_collector_init(tmp_path: Path) -> None:
 
     Args:
         tmp_path: Fixture nativa do pytest com diretório temporário.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     raw_dir = tmp_path / "raw"
     proc_dir = tmp_path / "proc"
@@ -38,17 +32,7 @@ def test_multi_office_collector_init(tmp_path: Path) -> None:
 
 
 def test_determine_methodology() -> None:
-    """Testa a classificação de metodologias e cálculo do fator de delineamento (deff).
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Testa a classificação de metodologias e cálculo do fator de delineamento (deff)."""
     collector = MultiOfficeCollector()
 
     m_pres, deff_pres = collector._determine_methodology("presencial", "Datafolha")
@@ -73,17 +57,7 @@ def test_determine_methodology() -> None:
 
 
 def test_calculate_margin_of_error() -> None:
-    """Verifica o cálculo da margem de erro máxima teórica a 95% de confiança.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica o cálculo da margem de erro máxima teórica a 95% de confiança."""
     collector = MultiOfficeCollector()
     assert collector._calculate_margin_of_error(0) == 2.0
     assert collector._calculate_margin_of_error(2000) == 2.2
@@ -91,17 +65,7 @@ def test_calculate_margin_of_error() -> None:
 
 
 def test_sanitize_dates() -> None:
-    """Verifica a coerência cronológica entre datas de campo e publicação.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Verifica a coerência cronológica entre datas de campo e publicação."""
     collector = MultiOfficeCollector()
 
     # Caso normal
@@ -117,17 +81,7 @@ def test_sanitize_dates() -> None:
 
 
 def test_safe_float() -> None:
-    """Testa a conversão resiliente de strings heterogêneas para float.
-
-    Args:
-        None.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
-    """
+    """Testa a conversão resiliente de strings heterogêneas para float."""
     collector = MultiOfficeCollector()
     assert collector._safe_float("45,5") == 45.5
     assert collector._safe_float("12.3") == 12.3
@@ -142,12 +96,6 @@ def test_save_polls_to_csv_and_parquet(tmp_path: Path) -> None:
 
     Args:
         tmp_path: Fixture de diretório temporário.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     raw_dir = tmp_path / "raw"
     proc_dir = tmp_path / "proc"
@@ -210,12 +158,6 @@ def test_collect_presidente_2026_mocked(mocker: MockerFixture, tmp_path: Path) -
     Args:
         mocker: Fixture do pytest-mock.
         tmp_path: Fixture de diretório temporário.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_payload = {
         "presidente_t1": {
@@ -266,12 +208,6 @@ def test_collect_governadores_2026_mocked(mocker: MockerFixture, tmp_path: Path)
     Args:
         mocker: Fixture do pytest-mock.
         tmp_path: Fixture de diretório temporário.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_payload = {
         "governador": {
@@ -323,12 +259,6 @@ def test_collect_senado_2026_mocked(mocker: MockerFixture, tmp_path: Path) -> No
     Args:
         mocker: Fixture do pytest-mock.
         tmp_path: Fixture de diretório temporário.
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     mock_payload = {
         "senado": {

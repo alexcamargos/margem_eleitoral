@@ -23,12 +23,6 @@ def render_act3(year: int = 2026, turno: int = 1, cargo: str = "Presidente da Re
         year: Ano do ciclo eleitoral (ex.: 2026, 2022).
         turno: Turno da eleição selecionado (1 ou 2).
         cargo: Cargo eletivo em auditoria (default: 'Presidente da República').
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     st.markdown("## Ato 2: Quem é Menos Rejeitado? (Termômetro da Rejeição)")
 

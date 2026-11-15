@@ -25,12 +25,6 @@ def render_act4(
     Args:
         eve_polls: Lista das pesquisas que cumpriram o critério de véspera (<= 3 dias).
         tse_result: Resultado oficial apurado pelo TSE (ou None/pendente se eleição em andamento).
-
-    Returns:
-        None.
-
-    Raises:
-        None.
     """
     st.markdown("## Ato 3: A Prova dos Fatos (Pesquisas de Véspera vs. Urna)")
 

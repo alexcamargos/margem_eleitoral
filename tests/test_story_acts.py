@@ -342,6 +342,11 @@ def test_render_act7(
     # 4 gráficos: Decomposição (A CONTA), Distribuição Monte Carlo, Macrorregiões TSE e Backtest
     assert mock_plotly.call_count == 4
     assert mock_df.call_count >= 3
+    backtest_table = next(
+        call.args[0] for call in mock_df.call_args_list if "Momento" in call.args[0].columns
+    )
+    assert "Média de 14 dias (pp)" in backtest_table.columns
+    assert "Uma por instituto (pp)" in backtest_table.columns
 
     # 2º Turno (com calibração empírica do 1º turno)
     polls_t2 = [p.model_copy(update={"turno": 2}) for p in all_polls]

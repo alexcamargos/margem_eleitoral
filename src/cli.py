@@ -23,8 +23,10 @@ from src.analytics.aggregator_model import compute_poll_aggregation_series
 from src.analytics.predictive_model import (
     PredictiveModelConfig,
     compute_first_round_institute_calibration,
+    polls_available_at_cutoff,
     predict_election_outcome,
 )
+from src.ingestion.curated_edition import build_edition
 from src.ingestion.data_loader import (
     get_election_dataset,
     get_election_date,
@@ -47,6 +49,7 @@ CLI_SUBCOMMANDS: tuple[str, ...] = (
     "process",
     "predict",
     "collect",
+    "curate",
 )
 
 
@@ -76,7 +79,7 @@ def cmd_status(args: argparse.Namespace) -> None:
 
     try:
         tse_result, eve_polls, all_polls = get_election_dataset(
-            year=year, turno=turno, include_subnational=True
+            year=year, turno=turno, include_subnational=True, published_only=True
         )
         if tse_result is not None and getattr(tse_result, "apuracao_concluida", True):
             print(f"-> Apuração oficial do TSE: {len(tse_result.resultado_nominal)} candidatos")
@@ -90,7 +93,7 @@ def cmd_status(args: argparse.Namespace) -> None:
             )
 
         print(f"\n-> Pesquisas disponíveis: {len(all_polls)} levantamentos totais")
-        print(f"   * Pesquisas de véspera (<= 72h): {len(eve_polls)}")
+        print(f"   * Pesquisas no recorte de véspera: {len(eve_polls)}")
 
         institutos = sorted({p.instituto_nome_fantasia for p in all_polls})
         print(f"   * Institutos monitorados ({len(institutos)}): {', '.join(institutos)}")
@@ -112,7 +115,7 @@ def cmd_status(args: argparse.Namespace) -> None:
     ) as e:
         print(f"[!] Alerta ao carregar dataset: {e}")
 
-    if turno == 2:
+    if turno == 2 and year != 2026:
         sync_sum = get_second_round_sync_summary(year=year)
         status_txt = "SINCRONIZADO" if sync_sum["is_synced"] else "PENDENTE"
         print(f"\n-> Sincronização 2º Turno: [{status_txt}]")
@@ -126,10 +129,16 @@ def cmd_status(args: argparse.Namespace) -> None:
 
 
 def cmd_audit(args: argparse.Namespace) -> None:
-    """Audita a integridade e conformidade de 100% das pesquisas com o censo do TSE.
+    """Confere a presença dos protocolos do catálogo legado no censo do TSE.
 
     Args:
         args: Argumentos parseados do terminal (ano).
+
+    Returns:
+        None.
+
+    Raises:
+        SystemExit: Se a conferência cadastral falhar.
     """
     year = int(args.year)
     format_header(f"Auditoria Técnica e Validação Cruzada TSE ({year})")
@@ -138,15 +147,15 @@ def cmd_audit(args: argparse.Namespace) -> None:
         census_df = get_tse_registration_census(year=year)
         res = collector.cross_validate_with_tse_census(census_df=census_df)
         print(f"-> Total de pesquisas analisadas: {res['total_avaliadas']}")
-        print(f"-> Pesquisas validadas no censo TSE: {res['total_validadas']}")
-        print(f"-> Pesquisas divergentes/fictícias: {res['total_divergentes']}")
-        print(f"-> Taxa de autenticidade comprovada: {res['taxa_conformidade'] * 100:.1f}%")
+        print(f"-> Protocolos encontrados no censo: {res['total_validadas']}")
+        print(f"-> Protocolos ausentes do censo: {res['total_divergentes']}")
+        print(f"-> Correspondência cadastral: {res['taxa_conformidade'] * 100:.1f}%")
         if res["detalhes_divergencias"]:
             print(
                 f"   [!] Protocolos não encontrados no TSE: {', '.join(res['detalhes_divergencias'])}"
             )
         else:
-            print("   [OK] 100% dos levantamentos coincidem com registros oficiais do TSE.")
+            print("   A conferência dos percentuais usa as publicações originais.")
     except (OSError, ValueError, KeyError, csv.Error, pl.exceptions.PolarsError) as e:
         print(f"[ERRO] Falha durante a auditoria: {e}", file=sys.stderr)
         sys.exit(1)
@@ -194,16 +203,8 @@ def cmd_sync(args: argparse.Namespace) -> None:
         format_header(f"Sincronizando Pesquisas via Feed Web ({year})")
         try:
             extractor = WebPollExtractor(year=year, feed_url=feed_url)
-            res = extractor.sync(feed_url=feed_url)
-            print("[OK] Sincronização via feed web concluída com sucesso!")
-            print(f"-> Total de pesquisas verificadas no feed: {res['total_extraidas']}")
-            print(f"-> Novos levantamentos incorporados ao dataset: {res['novas_incorporadas']}")
-            audit = res.get("tse_audit", {})
-            print(
-                f"-> Auditoria cadastral TSE: {audit.get('total_validadas', 0)}/{audit.get('total_avaliadas', 0)} "
-                f"validadas ({audit.get('taxa_conformidade', 0.0) * 100:.1f}%)"
-            )
-            print(f"-> Dataset Parquet atualizado: {res.get('parquet_path')}")
+            destination = extractor.sync()
+            print(f"Inventário pendente de conferência: {destination}")
         except (httpx.HTTPError, OSError, ValueError, pl.exceptions.PolarsError) as e:
             print(f"[ERRO] Falha ao sincronizar via feed web: {e}", file=sys.stderr)
             sys.exit(1)
@@ -227,6 +228,26 @@ def cmd_sync(args: argparse.Namespace) -> None:
         print(f"[ERRO] Falha ao sincronizar com o TSE: {e}", file=sys.stderr)
         sys.exit(1)
     print("=" * 70 + "\n")
+
+
+def cmd_curate(args: argparse.Namespace) -> None:
+    """Gera a edição presidencial a partir das decisões de conferência.
+
+    Args:
+        args: Argumentos com o ano e o caminho do manifesto.
+
+    Returns:
+        None.
+
+    Raises:
+        SystemExit: Quando a edição não puder ser gerada.
+    """
+    try:
+        destination = build_edition(args.year, args.reviews)
+    except (OSError, ValueError, TypeError, KeyError, pl.exceptions.PolarsError) as exc:
+        print(f"Erro ao gerar edição: {exc}", file=sys.stderr)
+        sys.exit(1)
+    print(f"Edição processada: {destination}")
 
 
 def cmd_add_poll(args: argparse.Namespace) -> None:
@@ -394,8 +415,10 @@ def cmd_predict(args: argparse.Namespace) -> None:
     cutoff_date = date.fromisoformat(args.cutoff) if args.cutoff else default_cutoff
 
     tse_result, eve_polls, all_polls = get_election_dataset(
-        year=year, turno=turno, include_subnational=True
+        year=year, turno=turno, include_subnational=True, published_only=True
     )
+    all_polls = polls_available_at_cutoff(all_polls, min(cutoff_date, election_date))
+    eve_polls = polls_available_at_cutoff(eve_polls, min(cutoff_date, election_date))
 
     if not all_polls:
         print("[ERRO] Nenhuma pesquisa encontrada para os parâmetros informados.", file=sys.stderr)
@@ -430,7 +453,7 @@ def cmd_predict(args: argparse.Namespace) -> None:
             med = row["media_ponderada"]
             p025 = row.get("ic_95_inf", 0.0)
             p975 = row.get("ic_95_sup", 0.0)
-            print(f"   * {cand}: {med:.2f}% (IC 95%: [{p025:.2f}%; {p975:.2f}%])")
+            print(f"   * {cand}: {med:.2f}% (faixa descritiva: [{p025:.2f}%; {p975:.2f}%])")
 
     # 2. Modelo Preditivo Hierárquico Calibrado (Ato 6)
     print("\n--- [2] Modelo Estado-Espaço Hierárquico Calibrado ---")
@@ -448,19 +471,18 @@ def cmd_predict(args: argparse.Namespace) -> None:
     if turno == 2:
         try:
             t1_res, t1_eve, t1_all = get_election_dataset(
-                year=year, turno=1, include_subnational=True
+                year=year, turno=1, include_subnational=True, published_only=True
             )
             t1_date = get_election_date(year=year, turno=1)
-            calib_t1 = compute_first_round_institute_calibration(
-                t1_polls=t1_all,
-                t1_official_result=t1_res,
-                election_date_t1=t1_date,
-                audit_lambda=cfg.audit_lambda,
-                config=cfg,
-            )
-            print(
-                f"   -> Calibração empírica do 1º Turno ativa: {len(calib_t1)} institutos calibrados."
-            )
+            if t1_res and t1_all:
+                calib_t1 = compute_first_round_institute_calibration(
+                    t1_polls=t1_all,
+                    t1_official_result=t1_res,
+                    election_date_t1=t1_date,
+                    audit_lambda=cfg.audit_lambda,
+                    config=cfg,
+                )
+                print(f"   -> Calibração pelo 1º turno: {len(calib_t1)} institutos.")
         except (
             OSError,
             ValueError,
@@ -584,6 +606,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="URL opcional do feed de pesquisas abertas para sincronização direta",
     )
     p_sync.set_defaults(func=cmd_sync)
+
+    p_curate = subparsers.add_parser(
+        "curate", help="Gera a edição presidencial com as pesquisas conferidas"
+    )
+    p_curate.add_argument("--year", type=int, choices=(2026,), default=2026)
+    p_curate.add_argument("--reviews", type=Path, required=True)
+    p_curate.set_defaults(func=cmd_curate)
 
     # 3. add-poll
     p_add = subparsers.add_parser(

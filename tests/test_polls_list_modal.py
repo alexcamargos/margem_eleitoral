@@ -8,8 +8,6 @@ from src.presentation.components.polls_list_modal import (
     _build_poll_card_html,
     _compute_poll_weights,
     _format_field_period_pt,
-    _format_site_since,
-    _load_extra_feed_metadata,
     render_polls_list_content,
     render_polls_modal,
 )
@@ -93,26 +91,6 @@ def test_format_field_period_pt() -> None:
     assert s3 == "campo em 20 de outubro"
 
 
-def test_format_site_since() -> None:
-    """Testa a formatação da data/hora de publicação ou inclusão no agregador."""
-    # Com ISO contendo timezone
-    s1 = _format_site_since("2026-10-21T07:00:35-03:00", date(2026, 10, 21))
-    assert s1 == "No site desde 21/10 às 07h00"
-
-    # Sem ISO (fallback para data_divulgacao)
-    s2 = _format_site_since(None, date(2026, 10, 21))
-    assert s2 == "Divulgada em 21/10"
-
-
-def test_load_extra_feed_metadata() -> None:
-    """Verifica o carregamento seguro dos metadados extras do feed."""
-    data = _load_extra_feed_metadata(2026)
-    assert isinstance(data, dict)
-    assert "pesquisas_by_tse" in data
-    assert "vies_by_inst" in data
-    assert "fator_vies" in data
-
-
 def test_compute_poll_weights_normalization() -> None:
     """Verifica se os pesos relativos das pesquisas somam 100%."""
     p1 = create_sample_poll_t2()
@@ -134,22 +112,11 @@ def test_compute_poll_weights_empty() -> None:
 def test_build_poll_card_html_t2() -> None:
     """Valida a estrutura HTML do cartão para pesquisa de 2º Turno."""
     p = create_sample_poll_t2()
-    extra_feed = {
-        "pesquisas_by_tse": {
-            "BR-04612/2026": {
-                "adicionada_em": "2026-10-21T07:00:35-03:00",
-                "urls": "https://exame.com/palver",
-            }
-        },
-        "vies_by_inst": {"Palver": -0.012107},
-        "fator_vies": 0.5,
-    }
-
-    html = _build_poll_card_html(poll=p, weight_pct=7.0, extra_feed_data=extra_feed, turno_num=2)
+    html = _build_poll_card_html(poll=p, weight_pct=7.0, turno_num=2)
 
     assert "Palver" in html
     assert "campo de 16 a 20 de outubro" in html
-    assert "No site desde 21/10 às 07h00" in html
+    assert "Divulgada em 21/10/2026" in html
     assert "5.000" in html
     assert "BR-04612/2026" in html
     assert "48.98" in html or "49.0%" in html
@@ -159,15 +126,15 @@ def test_build_poll_card_html_t2() -> None:
     assert "<details" in html
     assert "<summary" in html
     assert "Todos os detalhes" in html
-    assert "Correção de viés" in html
-    assert "+0.6 p.p." in html
+    assert "Publicação original" in html
+    assert "Correção de viés" not in html
     assert "online" in html
 
 
 def test_build_poll_card_html_t1() -> None:
     """Valida a estrutura HTML do cartão para pesquisa de 1º Turno (múltiplos candidatos)."""
     p = create_sample_poll_t1()
-    html = _build_poll_card_html(poll=p, weight_pct=10.0, extra_feed_data={}, turno_num=1)
+    html = _build_poll_card_html(poll=p, weight_pct=10.0, turno_num=1)
 
     assert "Datafolha" in html
     assert "2.500" in html
@@ -193,7 +160,7 @@ def test_render_polls_list_content(mocker: MockerFixture) -> None:
 
     assert mock_md.called
     all_texts = " ".join([call[0][0] for call in mock_md.call_args_list if call[0]])
-    assert "Só entram pesquisas nacionais" in all_texts
+    assert "Pesquisas nacionais" in all_texts
     assert "Palver" in all_texts
 
 

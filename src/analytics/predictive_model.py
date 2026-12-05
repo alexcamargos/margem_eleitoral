@@ -13,7 +13,7 @@ Implementa o modelo preditivo oficial do projeto Margem Eleitoral:
 
 import math
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -278,6 +278,13 @@ class InstituteT1Calibration:
         vies_direcional_t1: Viés direcional observado por candidato (p_hat - P_real) em pp.
         peso_auditoria: Multiplicador de precisão w_audit = exp(-lambda * EP_T1).
         n_pesquisas_t1: Total de levantamentos publicados pelo instituto no 1º Turno.
+        disponivel_em: Primeira data de corte que pode usar a apuração.
+
+    Returns:
+        Credencial de calibração do instituto.
+
+    Raises:
+        Nenhuma exceção na construção direta.
     """
 
     instituto: str
@@ -285,6 +292,7 @@ class InstituteT1Calibration:
     vies_direcional_t1: dict[str, float]
     peso_auditoria: float
     n_pesquisas_t1: int
+    disponivel_em: date | None = None
 
 
 @dataclass(frozen=True)
@@ -355,6 +363,13 @@ class ElectionForecastResult:
         distribuicao_simulada: Amostras simuladas de votos válidos por candidato.
         pesos_institutos: Participação percentual de cada instituto no estado latente final.
         agregacao_regional: Decomposição regional pós-estratificada pelo Colégio Eleitoral TSE.
+        etapas_projecao: Valores por candidato em cada etapa da estimativa pontual.
+
+    Returns:
+        Resultado consolidado da previsão.
+
+    Raises:
+        Nenhuma exceção na construção direta.
     """
 
     ano: int
@@ -376,6 +391,7 @@ class ElectionForecastResult:
     distribuicao_simulada: dict[str, list[float]]
     pesos_institutos: dict[str, float]
     agregacao_regional: list[RegionalForecastSlice]
+    etapas_projecao: dict[str, dict[str, float]] = field(default_factory=dict)
 
 
 def _get_regional_differential(
@@ -481,27 +497,33 @@ def compute_first_round_institute_calibration(
         )
 
     cfg = config or PredictiveModelConfig.load_from_settings()
+    if not t1_official_result.apuracao_concluida:
+        return {}
+    available_on = election_date_t1 + timedelta(days=1)
+    if t1_official_result.fonte_gerada_em:
+        generated_on = datetime.fromisoformat(
+            t1_official_result.fonte_gerada_em
+        ).date()
+        available_on = max(available_on, generated_on)
     oficial_dict = t1_official_result.resultado_nominal
     candidates = list(oficial_dict.keys())
 
-    # Agrupa pesquisas elegíveis (data_fim_campo <= election_date_t1) por instituto
+    # Usa somente pesquisas nacionais divulgadas antes do dia da votação.
     polls_by_inst: dict[str, list[PesquisaEleitoralSchema]] = {}
-    for p in t1_polls:
-        if p.data_fim_campo <= election_date_t1:
+    cutoff = election_date_t1 - timedelta(days=1)
+    for p in polls_available_at_cutoff(t1_polls, cutoff):
+        if p.abrangencia == AbrangenciaEnum.NACIONAL:
             polls_by_inst.setdefault(p.instituto_nome_fantasia, []).append(p)
 
     calibrations: dict[str, InstituteT1Calibration] = {}
     for inst, inst_polls in polls_by_inst.items():
-        # Prioriza pesquisas nacionais na avaliação do erro nacional do 1º Turno
-        nat_polls = [p for p in inst_polls if p.abrangencia == AbrangenciaEnum.NACIONAL]
-        pool = nat_polls if nat_polls else inst_polls
-
-        # Seleciona pesquisas na janela final (cutoff_days) ou a mais recente disponível
         recent_pool = [
-            p for p in pool if 0 <= (election_date_t1 - p.data_fim_campo).days <= cutoff_days
+            p for p in inst_polls
+            if 0 < (election_date_t1 - p.data_fim_campo).days <= cutoff_days
         ]
-        target_pool = recent_pool if recent_pool else pool
-        latest_poll = max(target_pool, key=lambda x: (x.data_fim_campo, x.tamanho_amostra))
+        if not recent_pool:
+            continue
+        latest_poll = max(recent_pool, key=lambda x: (x.data_fim_campo, x.tamanho_amostra))
 
         projected_votes = _project_poll_to_national_space(latest_poll, candidates, cfg)
         ep_metrics = calculate_weighted_poll_error(
@@ -522,6 +544,7 @@ def compute_first_round_institute_calibration(
             vies_direcional_t1=vies_cand,
             peso_auditoria=round(peso_audit, 4),
             n_pesquisas_t1=len(inst_polls),
+            disponivel_em=available_on,
         )
 
     return calibrations
@@ -691,6 +714,12 @@ def predict_election_outcome(
     if effective_cutoff > election_date:
         effective_cutoff = election_date
 
+    if calibration_t1:
+        calibration_t1 = {
+            name: item for name, item in calibration_t1.items()
+            if item.disponivel_em is None or item.disponivel_em <= effective_cutoff
+        }
+
     eligible_polls = polls_available_at_cutoff(polls, effective_cutoff)
     if not eligible_polls:
         raise ValueError(
@@ -836,6 +865,10 @@ def predict_election_outcome(
         base_mask = np.ones(len(eligible_polls), dtype=bool)
         w_base = w_norm
 
+    weighted_base = {
+        c: float(np.sum(w_base * np.array([p[c] for p in projected_list])[base_mask]))
+        for c in candidates
+    }
     for c in candidates:
         y_vec = np.array([d[c] for d in debiased_list], dtype=float)
         base_est = float(np.sum(w_base * y_vec[base_mask]))
@@ -1031,6 +1064,11 @@ def predict_election_outcome(
         distribuicao_simulada=dist_sim,
         pesos_institutos=inst_weights_pct,
         agregacao_regional=regional_slices,
+        etapas_projecao={
+            "Média ponderada": weighted_base,
+            "Correções e tendência": latent_level,
+            "Estimativa final": final_expected,
+        },
     )
 
 
@@ -1062,6 +1100,58 @@ def _compute_naive_baseline_estimate(
     return {c: (v / total) * 100.0 for c, v in avg_dict.items()}
 
 
+def _latest_polls_by_institute(
+    polls: Sequence[PesquisaEleitoralSchema],
+) -> list[PesquisaEleitoralSchema]:
+    """Seleciona a pesquisa mais recente de cada instituto.
+
+    Args:
+        polls: Pesquisas disponíveis na janela avaliada.
+
+    Returns:
+        Pesquisas em ordem de instituto. Empates na divulgação são resolvidos
+        pelo fim de campo, pelo tamanho da amostra e pelo registro do TSE.
+    """
+    by_institute: dict[str, PesquisaEleitoralSchema] = {}
+    for poll in sorted(
+        polls,
+        key=lambda item: (
+            item.data_divulgacao,
+            item.data_fim_campo,
+            item.tamanho_amostra,
+            item.id_registro_tse,
+        ),
+    ):
+        by_institute[poll.instituto_nome_fantasia] = poll
+    return [by_institute[name] for name in sorted(by_institute)]
+
+
+def _score_backtest_estimate(
+    estimates: dict[str, float],
+    official: dict[str, float],
+    leaders: tuple[str, str],
+) -> tuple[float, float]:
+    """Mede o erro ponderado e o erro de margem de uma estimativa.
+
+    Args:
+        estimates: Percentuais estimados por candidato.
+        official: Percentuais oficiais do TSE por candidato.
+        leaders: Os dois primeiros colocados na apuração oficial.
+
+    Returns:
+        Erro ponderado e erro de margem M5, em pontos percentuais.
+    """
+    first, second = leaders
+    weighted_error = calculate_weighted_poll_error(estimates, official)
+    margin_error = calculate_mosteller_m5(
+        estimates.get(first, 0.0),
+        estimates.get(second, 0.0),
+        official[first],
+        official[second],
+    )
+    return float(weighted_error["erro_total_ponderado"]), round(margin_error, 2)
+
+
 def run_point_in_time_backtest(
     polls: Sequence[PesquisaEleitoralSchema],
     tse_result: ResultadoOficialTSESchema,
@@ -1074,8 +1164,10 @@ def run_point_in_time_backtest(
 
     Para cada horizonte `h` (em dias antes da eleição), trunca os dados estritamente em
     `cutoff_date = election_date - timedelta(days=h)` e compara as previsões do modelo
-    Estado-Espaço Hierárquico Calibrado contra o resultado oficial do TSE e contra o
-    baseline ingênuo (média móvel simples sem calibração).
+    Estado-Espaço Hierárquico Calibrado com a urna e três médias simples: acumulada,
+    dos últimos 14 dias de campo (incluindo o corte) e da última pesquisa divulgada
+    por instituto nessa janela. As referências recentes ficam vazias quando não há
+    pesquisas na janela.
 
     Args:
         polls: Conjunto completo de pesquisas do turno avaliado.
@@ -1099,6 +1191,7 @@ def run_point_in_time_backtest(
     sorted_real = sorted(oficial.keys(), key=lambda c: oficial[c], reverse=True)
     true_winner = sorted_real[0]
     true_runner_up = sorted_real[1] if len(sorted_real) > 1 else true_winner
+    leaders = (true_winner, true_runner_up)
     true_w_share = float(oficial[true_winner])
     true_r_share = float(oficial[true_runner_up])
 
@@ -1123,42 +1216,43 @@ def run_point_in_time_backtest(
         pred_map = {cp.candidato: cp for cp in forecast.candidatos}
         model_estimates = {cp.candidato: cp.voto_esperado for cp in forecast.candidatos}
 
-        # Métricas do Modelo Estado-Espaço Calibrado
-        ep_model_dict = calculate_weighted_poll_error(
-            votos_validos_estimados=model_estimates,
-            resultado_oficial=oficial,
-        )
-        ep_model = float(ep_model_dict["erro_total_ponderado"])
-        m5_model = calculate_mosteller_m5(
-            p_hat_1=model_estimates.get(true_winner, 0.0),
-            p_hat_2=model_estimates.get(true_runner_up, 0.0),
-            p_true_1=true_w_share,
-            p_true_2=true_r_share,
-        )
+        ep_model, m5_model = _score_backtest_estimate(model_estimates, oficial, leaders)
 
-        # Métricas do Baseline Ingênuo (Média Móvel Simples não calibrada)
         naive_estimates = _compute_naive_baseline_estimate(eligible, list(oficial.keys()))
-        ep_naive_dict = calculate_weighted_poll_error(
-            votos_validos_estimados=naive_estimates,
-            resultado_oficial=oficial,
-        )
-        ep_naive = float(ep_naive_dict["erro_total_ponderado"])
-        m5_naive = calculate_mosteller_m5(
-            p_hat_1=naive_estimates.get(true_winner, 0.0),
-            p_hat_2=naive_estimates.get(true_runner_up, 0.0),
-            p_true_1=true_w_share,
-            p_true_2=true_r_share,
-        )
+        ep_naive, m5_naive = _score_backtest_estimate(naive_estimates, oficial, leaders)
+
+        window_start = cutoff - timedelta(days=13)
+        recent_polls = [poll for poll in eligible if poll.data_fim_campo >= window_start]
+        latest_polls = _latest_polls_by_institute(recent_polls)
+        ep_recent = m5_recent = ep_latest = m5_latest = None
+        if recent_polls:
+            candidates = sorted({c for poll in recent_polls for c in poll.votos_validos})
+            recent_estimates = _compute_naive_baseline_estimate(recent_polls, candidates)
+            latest_estimates = _compute_naive_baseline_estimate(latest_polls, candidates)
+            ep_recent, m5_recent = _score_backtest_estimate(recent_estimates, oficial, leaders)
+            ep_latest, m5_latest = _score_backtest_estimate(latest_estimates, oficial, leaders)
 
         # Brier Score e Log-Loss para o vencedor oficial
-        p_win_true = max(1e-4, min(1.0 - 1e-4, pred_map[true_winner].probabilidade_vitoria / 100.0))
-        brier_score = (1.0 - p_win_true) ** 2
+        winner_prob = (
+            pred_map[true_winner].probabilidade_vitoria / 100.0
+            if true_winner in pred_map else 0.0
+        )
+        if turno == 2:
+            brier_score = (1.0 - winner_prob) ** 2
+        else:
+            brier_score = sum(
+                (item.probabilidade_vitoria / 100.0 - (name == true_winner)) ** 2
+                for name, item in pred_map.items()
+            ) + (true_winner not in pred_map)
+        p_win_true = max(1e-4, min(1.0 - 1e-4, winner_prob))
         log_loss = -math.log(p_win_true)
 
         # Cobertura empírica do IC 95% nos 2 principais candidatos
         covered_count = 0
         for c_eval in (true_winner, true_runner_up):
-            cp = pred_map[c_eval]
+            cp = pred_map.get(c_eval)
+            if cp is None:
+                continue
             real_v = float(oficial[c_eval])
             if cp.ic_95_inferior <= real_v <= cp.ic_95_superior:
                 covered_count += 1
@@ -1185,10 +1279,16 @@ def run_point_in_time_backtest(
                 "voto_real_vice": round(true_r_share, 2),
                 "ic_95_inf_vice": pred_map[true_runner_up].ic_95_inferior,
                 "ic_95_sup_vice": pred_map[true_runner_up].ic_95_superior,
-                "erro_margem_m5_modelo": round(m5_model, 2),
-                "erro_margem_m5_baseline": round(m5_naive, 2),
-                "erro_ponderado_modelo": round(ep_model, 2),
-                "erro_ponderado_baseline": round(ep_naive, 2),
+                "erro_margem_m5_modelo": m5_model,
+                "erro_margem_m5_baseline": m5_naive,
+                "erro_margem_m5_baseline_14d": m5_recent,
+                "erro_margem_m5_baseline_14d_por_instituto": m5_latest,
+                "erro_ponderado_modelo": ep_model,
+                "erro_ponderado_baseline": ep_naive,
+                "erro_ponderado_baseline_14d": ep_recent,
+                "erro_ponderado_baseline_14d_por_instituto": ep_latest,
+                "n_pesquisas_baseline_14d": len(recent_polls),
+                "n_institutos_baseline_14d": len(latest_polls),
                 "reducao_erro_vs_baseline_pct": round(reducao_ep_pct, 2),
                 "brier_score": round(brier_score, 4),
                 "log_loss": round(log_loss, 4),
@@ -1196,7 +1296,17 @@ def run_point_in_time_backtest(
             }
         )
 
-    return pl.DataFrame(rows)
+    if not rows:
+        return pl.DataFrame()
+    return pl.DataFrame(
+        rows,
+        schema_overrides={
+            "erro_margem_m5_baseline_14d": pl.Float64,
+            "erro_margem_m5_baseline_14d_por_instituto": pl.Float64,
+            "erro_ponderado_baseline_14d": pl.Float64,
+            "erro_ponderado_baseline_14d_por_instituto": pl.Float64,
+        },
+    )
 
 
 def evaluate_promotion_gates(

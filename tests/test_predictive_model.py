@@ -231,6 +231,66 @@ def test_backtest_ignores_unpublished_polls_for_model_and_baseline() -> None:
     assert run_point_in_time_backtest([delayed], **kwargs).is_empty()
 
 
+def test_backtest_compares_recent_polls_and_latest_by_institute(
+    sample_eve_polls_2026: list[PesquisaEleitoralSchema],
+    sample_tse_result_2026: ResultadoOficialTSESchema,
+) -> None:
+    """Verifica o limite da janela, as divulgações elegíveis e a seleção por instituto.
+
+    Args:
+        sample_eve_polls_2026: Pesquisas usadas como base para os cenários de teste.
+        sample_tse_result_2026: Apuração usada como base para o cenário binário.
+    """
+    first, second = sample_eve_polls_2026[:2]
+    election_date = date(2026, 10, 4)
+    poll_specs = (
+        (first, date(2026, 8, 30), date(2026, 8, 31), 50.0),
+        (first, date(2026, 9, 19), date(2026, 9, 19), 90.0),
+        (first, date(2026, 9, 20), date(2026, 9, 26), 40.0),
+        (first, date(2026, 9, 25), date(2026, 10, 3), 60.0),
+        (second, date(2026, 9, 22), date(2026, 9, 23), 50.0),
+        (first, date(2026, 9, 28), election_date, 99.0),
+    )
+    polls = [
+        poll.model_copy(
+            update={
+                "id_registro_tse": f"BR-{index:05d}/2026",
+                "data_inicio_campo": field_end,
+                "data_fim_campo": field_end,
+                "data_divulgacao": release_date,
+                "votos_validos": {"Flávio Bolsonaro": share, "Lula": 100.0 - share},
+            }
+        )
+        for index, (poll, field_end, release_date, share) in enumerate(poll_specs, start=1)
+    ]
+    tse_result = sample_tse_result_2026.model_copy(
+        update={"resultado_nominal": {"Flávio Bolsonaro": 50.0, "Lula": 50.0}}
+    )
+
+    backtest = run_point_in_time_backtest(polls, tse_result, election_date, (21, 1))
+    early, eve = backtest.to_dicts()
+
+    assert early["n_pesquisas_baseline_14d"] == 0
+    assert early["n_institutos_baseline_14d"] == 0
+    assert early["erro_ponderado_baseline_14d"] is None
+    assert early["erro_margem_m5_baseline_14d_por_instituto"] is None
+    assert eve["n_pesquisas_baseline_14d"] == 3
+    assert eve["n_institutos_baseline_14d"] == 2
+    assert eve["erro_margem_m5_baseline"] == 16.0
+    assert eve["erro_margem_m5_baseline_14d"] == 0.0
+    assert eve["erro_margem_m5_baseline_14d_por_instituto"] == 10.0
+    assert eve["erro_ponderado_baseline_14d"] == 0.0
+    assert eve["erro_ponderado_baseline_14d_por_instituto"] > 0
+
+    chart = create_backtest_convergence_chart(backtest)
+    series = {trace.name: list(trace.y) for trace in chart.data}
+    assert series["Média de 14 dias"] == [None, 0.0]
+    assert series["Uma por instituto (14 dias)"] == [
+        None,
+        eve["erro_ponderado_baseline_14d_por_instituto"],
+    ]
+
+
 def test_predict_election_outcome_empty_raises() -> None:
     """Verifica que `predict_election_outcome` levanta ValueError se não houver pesquisas até o corte."""
     with pytest.raises(ValueError, match="Nenhuma pesquisa disponível"):
@@ -360,7 +420,7 @@ def test_predictive_charts_creation() -> None:
     assert len(fig_dist.data) == 2
 
     fig_bt = create_backtest_convergence_chart(bt_df)
-    assert len(fig_bt.data) == 3
+    assert len(fig_bt.data) == 5
 
     fig_reg = create_electoral_college_regional_chart(
         regional_slices=forecast.agregacao_regional,

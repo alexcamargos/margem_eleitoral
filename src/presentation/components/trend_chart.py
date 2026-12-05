@@ -16,6 +16,9 @@ def create_trend_aggregator_chart(
     df_agg: pl.DataFrame,
     polls: Sequence[PesquisaEleitoralSchema],
     candidates: Sequence[str] = ("Lula", "Bolsonaro"),
+    *,
+    use_valid_votes: bool = True,
+    show_bands: bool = True,
 ) -> go.Figure:
     """Gera o gráfico longitudinal de tendência com bandas de incerteza.
 
@@ -23,11 +26,18 @@ def create_trend_aggregator_chart(
         df_agg: Polars DataFrame gerado por compute_poll_aggregation_series.
         polls: Lista das pesquisas eleitorais individuais para dispersão de pontos.
         candidates: Candidatos a plotar no gráfico.
+        use_valid_votes: Indica a base usada pela linha e pelos pontos.
+        show_bands: Exibe as faixas descritivas quando disponíveis.
 
     Returns:
-        go.Figure: Gráfico Plotly configurado com fitas de incerteza.
+        go.Figure: Gráfico Plotly da série e das pesquisas.
+
+    Raises:
+        Nenhuma exceção própria.
     """
     fig = go.Figure()
+    if df_agg.is_empty():
+        return fig
 
     colors_cand = {
         "Lula": {"line": "#EF4444", "fill": "rgba(239, 68, 68, 0.15)"},
@@ -55,17 +65,19 @@ def create_trend_aggregator_chart(
 
     # 1. Plota pontos individuais de pesquisas (dispersão com tamanho proporcional a sqrt(n))
     for cand in ordered_cands:
-        pts_x = [p.data_fim_campo for p in polls if cand in p.votos_validos]
-        pts_y = [p.votos_validos[cand] for p in polls if cand in p.votos_validos]
+        points = [
+            (p, votes[cand]) for p in polls
+            if cand in (votes := p.votos_validos if use_valid_votes else p.votos_totais)
+        ]
+        pts_x = [p.data_divulgacao for p, _ in points]
+        pts_y = [value for _, value in points]
         sizes = [
             max(4, min(12, (p.tamanho_amostra / 300.0) ** 0.5 * 3))
-            for p in polls
-            if cand in p.votos_validos
+            for p, _ in points
         ]
         insts = [
             f"{p.instituto_nome_fantasia} ({p.metodologia.value})"
-            for p in polls
-            if cand in p.votos_validos
+            for p, _ in points
         ]
 
         c_info = colors_cand.get(cand, {"line": "#94A3B8", "fill": "rgba(148, 163, 184, 0.12)"})
@@ -101,29 +113,30 @@ def create_trend_aggregator_chart(
 
         c_info = colors_cand.get(cand, {"line": "#94A3B8", "fill": "rgba(148, 163, 184, 0.12)"})
 
-        # Fita superior (invisível) e fita inferior preenchida
-        fig.add_trace(
-            go.Scatter(
-                x=dates,
-                y=y_sup,
-                mode="lines",
-                line=dict(width=0),
-                showlegend=False,
-                hoverinfo="skip",
+        if show_bands:
+            # Fita superior (invisível) e fita inferior preenchida
+            fig.add_trace(
+                go.Scatter(
+                    x=dates,
+                    y=y_sup,
+                    mode="lines",
+                    line=dict(width=0),
+                    showlegend=False,
+                    hoverinfo="skip",
+                )
             )
-        )
-        fig.add_trace(
-            go.Scatter(
-                x=dates,
-                y=y_inf,
-                mode="lines",
-                line=dict(width=0),
-                fill="tonexty",
-                fillcolor=c_info["fill"],
-                showlegend=False,
-                hoverinfo="skip",
+            fig.add_trace(
+                go.Scatter(
+                    x=dates,
+                    y=y_inf,
+                    mode="lines",
+                    line=dict(width=0),
+                    fill="tonexty",
+                    fillcolor=c_info["fill"],
+                    showlegend=False,
+                    hoverinfo="skip",
+                )
             )
-        )
 
         # Linha contínua da média agregada
         fig.add_trace(

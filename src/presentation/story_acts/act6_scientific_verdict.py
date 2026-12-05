@@ -108,9 +108,9 @@ def render_act6(
             max_window_days=14,
         )
 
-    if len(residuals) < 2:
+    if len(residuals) < 5:
         st.info(
-            "São necessárias ao menos 2 pesquisas de véspera com estimativas para o candidato líder "
+            "São necessárias ao menos 5 pesquisas de véspera com estimativas para o candidato líder "
             "para a execução dos testes estatísticos formais (t-Student, Wilcoxon e Binomial)."
         )
         return
@@ -141,7 +141,7 @@ def render_act6(
     ):
         badge_color = "#EF4444" if reject else "#10B981"
         badge_bg = "rgba(239, 68, 68, 0.15)" if reject else "rgba(16, 185, 129, 0.15)"
-        badge_text = "⚠️ Rejeita H0 (Viés Significativo)" if reject else "✅ Mantém H0 (Estocástico)"
+        badge_text = "Hipótese nula rejeitada" if reject else "Hipótese nula não rejeitada"
 
         with col:
             st.markdown(
@@ -206,7 +206,7 @@ def render_act6(
     )
 
     # 2. Decomposição do Total Survey Error (TSE)
-    st.markdown("### 2. Decomposição do Total Survey Error (TSE)")
+    st.markdown("### 2. Magnitude e dispersão do erro")
     tse_decomp = decompose_total_survey_error(
         p_hat_series=p_hats,
         p_true=p_true_1,
@@ -220,7 +220,7 @@ def render_act6(
         st.metric(
             "MSE Total",
             f"{tse_decomp['mse']:.2f}",
-            help="Erro Quadrático Médio Total (Viés² + Variância Observada).",
+            help="Média dos quadrados dos desvios em relação à urna, em p.p.².",
         )
     with c_tse2:
         st.metric(
@@ -237,14 +237,14 @@ def render_act6(
     with c_tse4:
         late_swing_val = tse_decomp.get("late_swing_variance")
         if late_swing_val is not None:
-            late_swing_str = f"{late_swing_val:.2f}"
+            late_swing_str = f"{late_swing_val ** 0.5:.2f} p.p."
             window_info = (
                 f"janela de {effective_window_days} dias"
                 if effective_window_days
                 else "janela padrão"
             )
             late_swing_help = (
-                f"Fração de variância atribuível ao voto de última hora ({window_info} vs véspera)."
+                f"Diferença absoluta das médias ({window_info} vs véspera)."
             )
         else:
             late_swing_str = "N/D"
@@ -260,9 +260,9 @@ def render_act6(
         )
     with c_tse5:
         st.metric(
-            "Erro Estrutural Residual",
-            f"{tse_decomp['structural_non_sampling_variance']:.2f}",
-            help="Resíduo não-amostral atribuível a abstenção diferencial e calibração de cotas.",
+            "Excesso de dispersão",
+            f"{tse_decomp['non_sampling_error_variance']:.2f}",
+            help="Parcela da dispersão acima da referência amostral teórica, em p.p.².",
         )
 
     # 3. Gráfico de Viés Direcional Divergente
@@ -271,52 +271,28 @@ def render_act6(
         {
             "instituto": p.instituto_nome_fantasia,
             "campo_ate": p.data_fim_campo.strftime("%d/%m"),
-            "desvio": p.votos_validos.get(c1, 0.0) - p_true_1,
+            "desvio": p.votos_validos[c1] - p_true_1,
         }
         for p in eve_polls
+        if c1 in p.votos_validos
     ]
     fig_bias = create_directional_bias_chart(bias_evals, candidate_name=c1)
     st.plotly_chart(fig_bias, width="stretch")
 
-    # 4. Conclusão Científica Dinâmica Baseada em Dados
-    st.markdown("### 4. Conclusão e Auditoria Técnica")
-
-    any_rejection = t_res["reject_h0"] or wilc_res["reject_h0"]
-    if not any_rejection:
-        st.markdown(
-            """
-            <div style="background-color: #14241D; border-left: 4px solid #10B981; padding: 18px 22px; border-radius: 6px; margin-top: 15px;">
-                <h4 style="color: #34D399; margin-top: 0; font-size: 16px;">Veredito dos Dados: Hipótese de Fraude Rejeitada (Aderência Estocástica Plena)</h4>
-                <p style="color: #F1F5F9; font-size: 14px; line-height: 1.6; margin-bottom: 8px;">
-                    Os testes paramétricos (t-Student, p > 0.05) e não-paramétricos (Wilcoxon, p > 0.05) confirmam que a média
-                    e a mediana dos desvios observados <b>não diferem estatisticamente de zero</b>.
-                </p>
-                <p style="color: #94A3B8; font-size: 13px; line-height: 1.5; margin-bottom: 0;">
-                    A distribuição dos resíduos é simétrica e condizente com a variância estocástica natural,
-                    o que afasta categoricamente qualquer hipótese de manipulação deliberada ou vício partidário sistemático.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
+    st.markdown("### Interpretação dos desvios")
+    rejected = t_res["reject_h0"] or wilc_res["reject_h0"]
+    if rejected:
+        st.write(
+            "Ao menos um teste detectou diferença em relação a zero neste "
+            "recorte, sob as hipóteses de seu cálculo."
         )
     else:
-        st.markdown(
-            f"""
-            <div style="background-color: #2D2214; border-left: 4px solid #F59E0B; padding: 18px 22px; border-radius: 6px; margin-top: 15px;">
-                <h4 style="color: #FBBF24; margin-top: 0; font-size: 16px;">Veredito dos Dados: Desvio Sistemático Detectado (Análise Metodológica do TSE)</h4>
-                <p style="color: #F1F5F9; font-size: 14px; line-height: 1.6; margin-bottom: 8px;">
-                    Os testes de hipótese apontam divergência estatisticamente significativa em relação a zero (p = {min(t_res["p_value"], wilc_res["p_value"]):.4f}).
-                    Entretanto, a decomposição do <b>Total Survey Error (TSE)</b> indica que esse desvio decorre de fatores estruturais de pesquisa, não de fraude:
-                </p>
-                <p style="color: #CBD5E1; font-size: 13px; line-height: 1.5; margin-bottom: 0;">
-                    • <b>Abstenção Eleitoral Diferencial:</b> Descompasso entre intenção declarada e comparecimento real no domingo de votação.
-                    <br>• <b>Voto Útil de Última Hora (<i>Late Swing</i>):</b> Decisão de última hora não capturada pelas coletas finalizadas 48h antes.
-                    <br>• <b>Efeito de Delineamento ($deff$):</b> Amostragem por cotas que necessita calibração de pesos pós-estratificação.
-                </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+        st.write("Os testes não detectaram diferença em relação a zero neste recorte.")
+    st.caption(
+        "As pesquisas podem compartilhar institutos, métodos e períodos de "
+        "campo. Esses resultados descrevem as diferenças sob as hipóteses dos "
+        "testes e não identificam sua causa."
+    )
 
 
 # Alias para retrocompatibilidade

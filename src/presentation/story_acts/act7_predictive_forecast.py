@@ -18,6 +18,7 @@ import streamlit as st
 
 from src.analytics.metrics import calculate_weighted_poll_error
 from src.analytics.predictive_model import (
+    InstituteT1Calibration,
     PredictiveModelConfig,
     compute_first_round_institute_calibration,
     evaluate_promotion_gates,
@@ -25,6 +26,7 @@ from src.analytics.predictive_model import (
     predict_election_outcome,
     run_point_in_time_backtest,
 )
+from src.analytics.sensitivity_analysis import run_sensitivity_analysis
 from src.presentation.components.predictive_charts import (
     create_backtest_convergence_chart,
     create_electoral_college_regional_chart,
@@ -64,6 +66,116 @@ def _compute_simple_poll_average(
     if tot <= 0.0:
         return {c: 0.0 for c in candidates}
     return {c: round((v / tot) * 100.0, 2) for c, v in raw.items()}
+
+
+def render_backtest(
+    polls: Sequence[PesquisaEleitoralSchema],
+    tse_result: ResultadoOficialTSESchema,
+    election_date: date,
+    config: PredictiveModelConfig | None = None,
+    calibration_t1: dict[str, InstituteT1Calibration] | None = None,
+    *,
+    show_promotion_gates: bool = True,
+) -> None:
+    """Exibe o backtest no gráfico e na tabela de previsão.
+
+    Args:
+        polls: Pesquisas do turno selecionado.
+        tse_result: Apuração oficial concluída do TSE.
+        election_date: Data oficial do turno.
+        config: Configuração do modelo.
+        calibration_t1: Credenciais dos institutos obtidas no primeiro turno.
+        show_promotion_gates: Indica se o recorte exibe os critérios de promoção.
+    """
+    horizons = (30, 21, 14, 7, 3, 1) if tse_result.turno == 1 else (15, 10, 7, 3, 1)
+    bt_df = run_point_in_time_backtest(
+        polls=polls,
+        tse_result=tse_result,
+        election_date=election_date,
+        horizons_days=horizons,
+        calibration_t1=calibration_t1,
+        config=config,
+    )
+    if bt_df.is_empty():
+        st.info("Nenhuma pesquisa estava disponível nos horizontes do backtest.")
+        return
+
+    st.caption(
+        "O gráfico compara o erro ponderado da previsão com três médias simples. "
+        "A média acumulada usa toda a série disponível em cada corte. "
+        "As referências recentes usam pesquisas com campo encerrado nos 14 dias "
+        "até o corte, incluindo a data de corte. Na última referência, vale apenas "
+        "a pesquisa divulgada mais recentemente por instituto. Valores em branco "
+        "indicam que a janela ficou sem pesquisas."
+    )
+
+    if show_promotion_gates:
+        gates_eval = evaluate_promotion_gates(bt_df, config=config)
+
+        if gates_eval["promoted"]:
+            st.success(
+                f"**Critérios atendidos neste recorte:** Na véspera da eleição, o modelo acertou o vencedor com "
+                f"Brier Score de {gates_eval['metrics']['eve_brier_score']:.4f} (meta ≤ {gates_eval['thresholds']['brier_score_max']:.2f}), "
+                f"cobertura de {gates_eval['metrics']['mean_ci95_coverage']:.1f}% no intervalo de 95% "
+                f"e reduziu o erro ponderado em {max(gates_eval['metrics']['eve_ep_reduction_pct'], gates_eval['metrics']['mean_ep_reduction_pct']):+.1f}% "
+                f"em comparação à média acumulada."
+            )
+        else:
+            st.warning(
+                f"**Diagnóstico de Validação:** "
+                f"Brier Score Véspera = {gates_eval['metrics']['eve_brier_score']:.4f} | "
+                f"Cobertura observada das faixas de 95% = {gates_eval['metrics']['mean_ci95_coverage']:.1f}% | "
+                f"Redução de erro frente à média acumulada = {gates_eval['metrics']['eve_ep_reduction_pct']:+.1f}%."
+            )
+
+    st.plotly_chart(
+        create_backtest_convergence_chart(bt_df),
+        width="stretch",
+        alt="Erro da previsão e das três médias de referência em cada horizonte.",
+    )
+
+    st.dataframe(
+        bt_df.select(
+            pl.format(
+                "T - {}d ({})",
+                pl.col("horizonte_dias"),
+                pl.col("data_corte").dt.strftime("%d/%m/%Y"),
+            ).alias("Momento"),
+            pl.col("n_pesquisas").alias("Pesquisas"),
+            pl.col("vencedor_previsto").alias("Vencedor Previsto"),
+            pl.col("prob_vitoria_vencedor_real").alias("Chances Vencedor Real (%)"),
+            pl.col("voto_previsto_lider_real").alias("Previsto 1º (%)"),
+            pl.col("voto_real_lider").alias("Urna 1º (%)"),
+            pl.col("erro_ponderado_modelo").alias("Erro Modelo (pp)"),
+            pl.col("erro_ponderado_baseline").alias("Média acumulada (pp)"),
+            pl.col("erro_ponderado_baseline_14d").alias("Média de 14 dias (pp)"),
+            pl.col("erro_ponderado_baseline_14d_por_instituto").alias("Uma por instituto (pp)"),
+            pl.col("reducao_erro_vs_baseline_pct").alias("Redução de Erro (%)"),
+            pl.col("brier_score").alias("Brier Score"),
+        ),
+        width="stretch",
+        hide_index=True,
+        alt="Erros da previsão e das três médias de referência por horizonte.",
+        column_config={
+            "Chances Vencedor Real (%)": st.column_config.NumberColumn(
+                "Chances Vencedor Real (%)", format="%.1f%%"
+            ),
+            "Previsto 1º (%)": st.column_config.NumberColumn(
+                "Previsto 1º (%)", format="%.2f%%"
+            ),
+            "Urna 1º (%)": st.column_config.NumberColumn("Urna 1º (%)", format="%.2f%%"),
+            "Erro Modelo (pp)": st.column_config.NumberColumn(
+                "Erro Modelo (pp)", format="%.2f"
+            ),
+            "Média acumulada (pp)": st.column_config.NumberColumn(format="%.2f"),
+            "Média de 14 dias (pp)": st.column_config.NumberColumn(format="%.2f"),
+            "Uma por instituto (pp)": st.column_config.NumberColumn(format="%.2f"),
+            "Redução de Erro (%)": st.column_config.NumberColumn(
+                "Redução de Erro (%)", format="%+.1f%%"
+            ),
+            "Brier Score": st.column_config.NumberColumn("Brier Score", format="%.4f"),
+        },
+    )
 
 
 def render_act7(
@@ -389,26 +501,12 @@ def render_act7(
 
     st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
 
-    # 4. Decomposição da Projeção (A CONTA: De onde vem a projeção)
-    render_waterfall_projection_breakdown(
-        forecast=forecast,
-        t1_tse_result=source_t1_tse,
-        polls=active_polls,
-    )
-
-    # 4.1 Teste de Robustez Metodológica (13 Formas de Calcular a Previsão)
+    render_waterfall_projection_breakdown(forecast)
     if turno_ativo == 2:
-        cand_lula = (
-            c1_name
-            if "lula" in c1_name.lower()
-            else (c2_name if "lula" in c2_name.lower() else c1_name)
+        forecasts = run_sensitivity_analysis(
+            active_polls, forecast, config, active_calibration
         )
-        cand_flavio = c2_name if cand_lula == c1_name else c1_name
-        render_sensitivity_analysis_section(
-            polls=active_polls,
-            candidate_a=cand_lula,
-            candidate_b=cand_flavio,
-        )
+        render_sensitivity_analysis_section(forecasts)
 
     # 5. Gráfico de Simulação de Monte Carlo e Tabela Comparativa por Candidato
     st.markdown("### 1. Distribuição de Probabilidades e Placar por Candidato")
@@ -551,96 +649,12 @@ def render_act7(
             unsafe_allow_html=True,
         )
     else:
-        st.markdown(
-            """
-            <div style="color: #94A3B8; font-size: 13px; margin-bottom: 12px; line-height: 1.5;">
-                O teste abaixo reconstrói o que o modelo previa a <b>30, 21, 14, 7, 3 e 1 dia antes da eleição</b>,
-                comparando o <b>Erro Ponderado do Modelo Calibrado</b> (barras azuis) contra o <b>Erro da Média Simples das Pesquisas</b> (barras cinzas).
-                Quanto menor a barra, mais próxima a previsão ficou do resultado oficial da urna.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        horizons_bt = (30, 21, 14, 7, 3, 1) if turno_ativo == 1 else (15, 10, 7, 3, 1)
-        bt_df = run_point_in_time_backtest(
-            polls=active_polls,
-            tse_result=tse_result,
-            election_date=election_date,
-            horizons_days=horizons_bt,
-            calibration_t1=active_calibration,
+        render_backtest(
+            active_polls,
+            tse_result,
+            election_date,
             config=config,
-        )
-        if bt_df.is_empty():
-            st.info(
-                "Nenhuma pesquisa estava disponível nos horizontes de backtesting selecionados."
-            )
-            return
-        gates_eval = evaluate_promotion_gates(bt_df, config=config)
-
-        if gates_eval["promoted"]:
-            st.success(
-                f"**Validação Científica Aprovada:** Na véspera da eleição, o modelo acertou o vencedor com "
-                f"Brier Score de {gates_eval['metrics']['eve_brier_score']:.4f} (meta ≤ {gates_eval['thresholds']['brier_score_max']:.2f}), "
-                f"cobertura de {gates_eval['metrics']['mean_ci95_coverage']:.1f}% no intervalo de 95% "
-                f"e reduziu o erro ponderado em {max(gates_eval['metrics']['eve_ep_reduction_pct'], gates_eval['metrics']['mean_ep_reduction_pct']):+.1f}% "
-                f"em comparação à média simples das pesquisas."
-            )
-        else:
-            st.warning(
-                f"**Diagnóstico de Validação:** "
-                f"Brier Score Véspera = {gates_eval['metrics']['eve_brier_score']:.4f} | "
-                f"Cobertura IC 95% = {gates_eval['metrics']['mean_ci95_coverage']:.1f}% | "
-                f"Redução de Erro vs. Média Simples = {gates_eval['metrics']['eve_ep_reduction_pct']:+.1f}%."
-            )
-
-        fig_bt = create_backtest_convergence_chart(bt_df)
-        st.plotly_chart(fig_bt, width="stretch")
-
-        # Formata as datas como string dd/mm/aaaa para evitar timestamps '00:00:00' na tabela
-        bt_rows_formatted = []
-        for r in bt_df.to_dicts():
-            dt_val = r["data_corte"]
-            dt_str = dt_val.strftime("%d/%m/%Y") if hasattr(dt_val, "strftime") else str(dt_val)
-            h_val = int(r["horizonte_dias"])
-            bt_rows_formatted.append(
-                {
-                    "Momento": f"T - {h_val}d ({dt_str})",
-                    "Pesquisas": int(r["n_pesquisas"]),
-                    "Vencedor Previsto": str(r["vencedor_previsto"]),
-                    "Chances Vencedor Real (%)": float(r["prob_vitoria_vencedor_real"]),
-                    "Previsto 1º (%)": float(r["voto_previsto_lider_real"]),
-                    "Urna 1º (%)": float(r["voto_real_lider"]),
-                    "Erro Modelo (pp)": float(r["erro_ponderado_modelo"]),
-                    "Erro Média Simples (pp)": float(r["erro_ponderado_baseline"]),
-                    "Redução de Erro (%)": float(r["reducao_erro_vs_baseline_pct"]),
-                    "Brier Score": float(r["brier_score"]),
-                }
-            )
-
-        st.dataframe(
-            pl.DataFrame(bt_rows_formatted),
-            width="stretch",
-            hide_index=True,
-            column_config={
-                "Chances Vencedor Real (%)": st.column_config.NumberColumn(
-                    "Chances Vencedor Real (%)", format="%.1f%%"
-                ),
-                "Previsto 1º (%)": st.column_config.NumberColumn(
-                    "Previsto 1º (%)", format="%.2f%%"
-                ),
-                "Urna 1º (%)": st.column_config.NumberColumn("Urna 1º (%)", format="%.2f%%"),
-                "Erro Modelo (pp)": st.column_config.NumberColumn(
-                    "Erro Modelo (pp)", format="%.2f"
-                ),
-                "Erro Média Simples (pp)": st.column_config.NumberColumn(
-                    "Erro Média Simples (pp)", format="%.2f"
-                ),
-                "Redução de Erro (%)": st.column_config.NumberColumn(
-                    "Redução de Erro (%)", format="%+.1f%%"
-                ),
-                "Brier Score": st.column_config.NumberColumn("Brier Score", format="%.4f"),
-            },
+            calibration_t1=active_calibration,
         )
 
     # 7. Credenciais de Calibração Pós-1º Turno por Instituto

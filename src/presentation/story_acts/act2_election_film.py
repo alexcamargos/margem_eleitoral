@@ -19,10 +19,13 @@ from src.presentation.components.trend_chart import create_trend_aggregator_char
 from src.transformations.schemas import PesquisaEleitoralSchema
 
 
-def render_act2(polls: Sequence[PesquisaEleitoralSchema]) -> None:
+def render_act2(
+    polls: Sequence[PesquisaEleitoralSchema], *, descriptive: bool = False
+) -> None:
     """Renderiza a narrativa e visualização do Agregador Dinâmico no Ato 2.
 
     Args:
+        descriptive: Mostra apenas a série e os pontos na edição em curadoria.
         polls: Lista das pesquisas registradas do turno selecionado.
     """
     st.markdown("## Ato 1: O Filme da Eleição (Agregador Dinâmico)")
@@ -44,6 +47,8 @@ def render_act2(polls: Sequence[PesquisaEleitoralSchema]) -> None:
         return
 
     METHODOLOGY_LABELS = {
+        "PRESENCIAL": "Presencial",
+        "TELEFONICA": "Telefônica",
         "PRESENCIAL_DOMICILIAR": "Presencial Domiciliar",
         "PRESENCIAL_FLUXO": "Presencial (Pontos de Fluxo)",
         "TELEFONICA_CATI": "Telefônica (CATI)",
@@ -118,7 +123,7 @@ def render_act2(polls: Sequence[PesquisaEleitoralSchema]) -> None:
     with row2_col2:
         tipo_metrica = st.radio(
             "Base de Votação:",
-            ["Votos Válidos (Oficial)", "Votos Totais (Bruto)"],
+            ["Votos Válidos", "Votos Totais"],
             index=0,
             horizontal=True,
             help="Alterne entre votos válidos (sem brancos/nulos) e cenário estimulado bruto.",
@@ -180,7 +185,7 @@ def render_act2(polls: Sequence[PesquisaEleitoralSchema]) -> None:
         st.warning("Nenhuma pesquisa encontrada para os filtros selecionados.")
     else:
         # Computa agregação dinâmica da série diária
-        with st.spinner("Computando trajetória latente e envelopes de credibilidade..."):
+        with st.spinner("Calculando a média das pesquisas disponíveis por data..."):
             df_agg = compute_poll_aggregation_series(
                 polls=filtered_polls,
                 candidates=selected_candidates,
@@ -193,18 +198,24 @@ def render_act2(polls: Sequence[PesquisaEleitoralSchema]) -> None:
             df_agg=df_agg,
             polls=filtered_polls,
             candidates=selected_candidates,
+            use_valid_votes=use_valid,
+            show_bands=not descriptive,
         )
         st.plotly_chart(fig, width="stretch")
 
-        st.markdown(
-            """
-            #### Entendendo as Fitas de Incerteza
-            As faixas sombreadas representam o **Envelope de Credibilidade de 95%**. Elas combinam
-            duas fontes de incerteza:
-            1. **Variância Amostral ($deff$):** O erro estocástico intrínseco a cada tamanho amostral.
-            2. **Variância Inter-Institutos:** A dispersão observada entre levantamentos realizados no mesmo período por diferentes metodologias.
-            """
+        if not descriptive:
+            st.caption(
+                "As faixas descritivas combinam dispersão entre pesquisas e uma "
+                "aproximação da variância amostral."
+            )
+        st.caption(
+            "Os pontos são posicionados na data de divulgação. Cada média "
+            "inclui as pesquisas disponíveis em que o candidato foi medido "
+            "na base selecionada."
         )
+
+    if descriptive:
+        return
 
     # =========================================================================
     # Seção 2: A História das Fases - Volume e Posição dos Candidatos

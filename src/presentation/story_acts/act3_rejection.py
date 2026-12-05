@@ -307,14 +307,14 @@ def render_act3(year: int = 2026, turno: int = 1, cargo: str = "Presidente da Re
             )
 
     # 5. Seção 3: Implicações Metodológicas no Teto Eleitoral (Ponte com os Atos 4 a 7)
-    with st.expander("🔍 Como a rejeição impacta o teto de votos no 2º turno e o Modelo Preditivo"):
+    with st.expander("🔍 O que a rejeição declarada mede"):
         teto_1 = data["tetos_eleitorais"].get(c1, 50.0)
         teto_2 = data["tetos_eleitorais"].get(c2, 50.0)
         st.markdown(
-            f"A rejeição estabelece o **teto eleitoral máximo teórico** de cada candidato:\n\n"
+            f"O complemento da rejeição declarada indica a parcela que não escolheu a opção de rejeição nesta pergunta.\n\n"
             f"$$\\text{{Teto}}_i = 100\\% - \\text{{Rejeição}}_i$$\n\n"
-            f"* **{c1_disp}:** Rejeição média de **{med_c1:.1f}%** $\\to$ Teto eleitoral potencial de **{teto_1:.1f}%**\n"
-            f"* **{c2_disp}:** Rejeição média de **{med_c2:.1f}%** $\\to$ Teto eleitoral potencial de **{teto_2:.1f}%**\n\n"
+            f"* **{c1_disp}:** Rejeição média de **{med_c1:.1f}%** $\\to$ Complemento da rejeição de **{teto_1:.1f}%**\n"
+            f"* **{c2_disp}:** Rejeição média de **{med_c2:.1f}%** $\\to$ Complemento da rejeição de **{teto_2:.1f}%**\n\n"
             "> **Por que não auditamos a rejeição contra a urna nos Atos seguintes?**\n"
             "> A urna eletrônica totaliza exclusivamente intenções positivas de voto (votos válidos, brancos e nulos).\n"
             "> Não existe um campo na urna para o eleitor registrar em quem rejeita votar.\n"

@@ -67,11 +67,9 @@ def test_decompose_total_survey_error() -> None:
     assert "empirical_variance" in decomp
     assert "non_sampling_error_variance" in decomp
     assert "late_swing_variance" in decomp
-    assert "structural_non_sampling_variance" in decomp
     assert decomp["late_swing_variance"] is None
-    assert decomp["structural_non_sampling_variance"] == decomp["non_sampling_error_variance"]
     assert decomp["theoretical_sampling_variance"] > 0
-    assert decomp["mse"] >= decomp["empirical_variance"]
+    assert decomp["mse"] == round(sum((p - p_true) ** 2 for p in p_hats) / len(p_hats), 2)
 
 
 def test_decompose_total_survey_error_with_late_swing() -> None:
@@ -85,10 +83,8 @@ def test_decompose_total_survey_error_with_late_swing() -> None:
         p_hats_eve, p_true, ns, deff=1.3, pre_eve_p_hat_series=p_hats_pre
     )
     assert "late_swing_variance" in decomp
-    assert "structural_non_sampling_variance" in decomp
     assert decomp["late_swing_variance"] is not None
     assert decomp["late_swing_variance"] == 1.0
-    assert decomp["structural_non_sampling_variance"] == decomp["non_sampling_error_variance"]
 
 
 def _make_dummy_poll(poll_id: str, end_date: date, p_cand: float) -> PesquisaEleitoralSchema:
@@ -177,4 +173,3 @@ def test_decompose_total_survey_error_empty_series_returns_none() -> None:
 
     decomp = decompose_total_survey_error(p_hats, p_true, ns, pre_eve_p_hat_series=[])
     assert decomp["late_swing_variance"] is None
-    assert decomp["structural_non_sampling_variance"] == decomp["non_sampling_error_variance"]

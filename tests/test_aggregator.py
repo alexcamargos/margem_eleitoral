@@ -54,7 +54,7 @@ def test_compute_poll_aggregation_series(
         polls=polls,
         candidates=candidates,
         start_date=date(2026, 9, 28),
-        end_date=date(2026, 10, 2),
+        end_date=date(2026, 10, 3),
     )
 
     assert df_agg.height > 0
@@ -62,6 +62,7 @@ def test_compute_poll_aggregation_series(
     assert "media_ponderada" in df_agg.columns
     assert "ic_80_inf" in df_agg.columns
     assert "ic_95_inf" in df_agg.columns
+    assert df_agg["data"].min() == date(2026, 10, 3)
 
     # Testa consistência lógica dos envelopes
     for row in df_agg.iter_rows(named=True):
@@ -72,3 +73,31 @@ def test_compute_poll_aggregation_series(
         ic95_sup = row["ic_95_sup"]
 
         assert ic95_inf <= ic80_inf <= med <= ic80_sup <= ic95_sup
+
+
+def test_aggregate_excludes_polls_without_candidate(
+    sample_eve_polls_2026: list[PesquisaEleitoralSchema],
+) -> None:
+    """Verifica o denominador da média de um candidato ausente.
+
+    Args:
+        sample_eve_polls_2026: Pesquisas fictícias de véspera.
+
+    Returns:
+        None.
+
+    Raises:
+        AssertionError: Se uma ausência entrar na média como zero.
+    """
+    measured, other = sample_eve_polls_2026[:2]
+    without_lula = other.model_copy(update={
+        "votos_validos": {
+            name: value for name, value in other.votos_validos.items()
+            if name != "Lula"
+        }
+    })
+    series = compute_poll_aggregation_series(
+        polls=[measured, without_lula], candidates=["Lula"]
+    )
+    assert series["n_pesquisas"].to_list() == [1]
+    assert series["media_ponderada"].to_list() == [measured.votos_validos["Lula"]]

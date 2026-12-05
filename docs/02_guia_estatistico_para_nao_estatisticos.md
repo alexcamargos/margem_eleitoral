@@ -43,7 +43,10 @@ Quando o noticiário informa: *"O candidato Silva tem 45% das intenções de vot
 A margem de erro reconhece que, como não entrevistamos todos os 156 milhões de brasileiros, existe uma incerteza natural provocada pelo sorteio da amostra (chamada de **ruído estocástico** ou **erro amostral**).
 
 Se a pesquisa aponta 45% com margem de $\pm 2$ pontos percentuais, a estimativa real do candidato é um intervalo:
-$$\text{Intervalo} = [43\% \text{ a } 47\%]$$
+
+```math
+\text{Intervalo} = [43\% \text{ a } 47\%]
+```
 
 ### O Que Significa o Nível de Confiança de 95%?
 
@@ -101,11 +104,19 @@ Na urna eletrônica não existe a opção "indeciso": quem não comparece é con
 
 ### Como Fazer a Conversão Correta
 
-Para saber quanto a pesquisa estimou em termos de votos válidos, devemos expurgar os brancos, nulos e indecisos do total (restando $100\% - 20\% = 80\%$) e recalcular as parcelas sobre essa base limpa:
+Para saber quanto a pesquisa estimou em termos de votos válidos, devemos expurgar os brancos, nulos e indecisos do total (restando $`100\% - 20\% = 80\%`$) e recalcular as parcelas sobre essa base limpa:
 
-$$\text{Candidato A (Válidos)} = \frac{40\%}{80\%} = 50{,}0\%$$
-$$\text{Candidato B (Válidos)} = \frac{30\%}{80\%} = 37{,}5\%$$
-$$\text{Candidato C (Válidos)} = \frac{10\%}{80\%} = 12{,}5\%$$
+```math
+\text{Candidato A (Válidos)} = \frac{40\%}{80\%} = 50{,}0\%
+```
+
+```math
+\text{Candidato B (Válidos)} = \frac{30\%}{80\%} = 37{,}5\%
+```
+
+```math
+\text{Candidato C (Válidos)} = \frac{10\%}{80\%} = 12{,}5\%
+```
 
 Se um analista desavisado comparar os **40% brutos** da pesquisa com os **50% oficiais** da urna, ele acusará falsamente o instituto de ter errado por 10 pontos! Na verdade, a pesquisa estimou exatamente os mesmos 50% em votos válidos.
 
@@ -151,14 +162,14 @@ Mesmo quando divulgadas na mesma semana, duas pesquisas de institutos respeitado
 ### 1. Gráfico de Halteres / Cleveland Dot Plot (Ato 2: Quem é Menos Rejeitado?)
 * Confronta lado a lado as taxas de rejeição ("não votaria de jeito nenhum") de cada concorrente em cada instituto.
 * Uma barra conecta os pontos dos dois concorrentes: quanto mais à esquerda estiver o ponto, menor a rejeição do candidato.
-* Estabelece o **Teto Eleitoral Teórico** ($100\% - \text{Rejeição}$), indicando o limite máximo de votos que uma candidatura pode alcançar sem converter eleitores avessos.
+* Estabelece o **Teto Eleitoral Teórico** ($`100\% - \text{Rejeição}`$), indicando o limite máximo de votos que uma candidatura pode alcançar sem converter eleitores avessos.
 * Diferenças dentro da margem de $\le 1{,}0$ pp são identificadas pedagogicamente como empate técnico.
 
 ### 2. Forest Plot (Ato 3: A Prova dos Fatos)
 * Cada linha horizontal representa a estimativa de um instituto com sua respectiva margem de incerteza (intervalo de confiança de 95% corrigido por $deff$).
 * A linha vertical sólida no centro é o **resultado oficial apurado pelo TSE na urna**.
 * **Como avaliar:** Se a barra horizontal do instituto cruza a linha vertical do TSE, a pesquisa foi estatisticamente precisa e cobriu a apuração dentro da margem de erro. Se não cruza, houve divergência além da margem teórica.
-* A métrica central é a **Taxa de Cobertura Empírica**: avalia se a proporção de pesquisas que cobrem a urna é compatível com a meta nominal de $95\%$ via teste binomial exato.
+* A métrica central é a **Taxa de Cobertura Empírica**: avalia se a proporção de pesquisas que cobrem a urna é compatível com a meta nominal de 95% via teste binomial exato.
 
 ### 3. Gráfico de Barras de Erro Ponderado (Ato 4: Anatomia do Erro)
 * Não avalia apenas o candidato líder, mas a eleição inteira: o erro na margem da vitória ($D$), o erro no segundo turno, o eleitorado fora do lugar ($F$) e penalização de fronteiras críticas ($X$).
@@ -177,4 +188,4 @@ Mesmo quando divulgadas na mesma semana, duas pesquisas de institutos respeitado
 ### 6. Modelo Preditivo & Previsão Eleitoral (Ato 6)
 * Simulação de Monte Carlo com caudas pesadas ($t$-Student, $\nu = 5$) estimando as probabilidades de vitória e envelopes de 95%;
 * Card de projeção Waterfall com componentes da conta, que pode depender de feed específico;
-* Tabela com 12 variantes ($S0$ a $S11$) e uma linha principal, obtidas de feed ou de valores fixos de contingência; não são necessariamente recalculadas para a seleção atual.
+* Tabela com a projeção de referência e execuções do próprio modelo no mesmo corte.

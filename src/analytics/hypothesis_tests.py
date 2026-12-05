@@ -223,8 +223,7 @@ def decompose_total_survey_error(
             - theoretical_sampling_variance: Variância estocástica esperada pelo tamanho amostral.
             - empirical_variance: Variância observada entre os institutos de véspera.
             - non_sampling_error_variance: Componente não-amostral total (excesso de dispersão).
-            - late_swing_variance: Variância atribuível à movimentação tardia (ou None se indisponível).
-            - structural_non_sampling_variance: Erro estrutural não-amostral residual (abstenção/coleta).
+            - late_swing_variance: Diferença quadrática entre as médias das duas janelas, quando disponível.
 
     Raises:
         ValueError: Se as listas forem vazias ou de comprimentos desiguais.
@@ -258,11 +257,8 @@ def decompose_total_survey_error(
     else:
         late_swing_var = None
 
-    # O resíduo estrutural não-amostral entre institutos de véspera é o excesso de dispersão transversal
-    structural_var = excesso_dispersao
-
-    # 6. MSE Total
-    mse = (bias**2) + var_empirica
+    # Erro quadrático médio observado para as pesquisas deste recorte.
+    mse = float(np.mean((p_arr - p_true) ** 2))
 
     return {
         "bias": round(bias, 2),
@@ -271,5 +267,4 @@ def decompose_total_survey_error(
         "empirical_variance": round(var_empirica, 2),
         "non_sampling_error_variance": round(excesso_dispersao, 2),
         "late_swing_variance": round(late_swing_var, 2) if late_swing_var is not None else None,
-        "structural_non_sampling_variance": round(structural_var, 2),
     }

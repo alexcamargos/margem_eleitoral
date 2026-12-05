@@ -124,60 +124,58 @@ def compute_poll_aggregation_series(
     if not polls:
         return pl.DataFrame()
 
-    min_date = min(p.data_fim_campo for p in polls) if start_date is None else start_date
-    max_date = max(p.data_fim_campo for p in polls) if end_date is None else end_date
+    min_date = min(p.data_divulgacao for p in polls) if start_date is None else start_date
+    max_date = max(p.data_divulgacao for p in polls) if end_date is None else end_date
 
     z_80 = 1.28155
     z_95 = 1.95996
-
     rows: list[dict[str, Any]] = []
     current_date = min_date
 
     while current_date <= max_date:
-        # Pesquisas disponíveis até a data corrente
-        available_polls = [p for p in polls if p.data_fim_campo <= current_date]
+        available = [
+            p for p in polls
+            if p.data_fim_campo <= current_date and p.data_divulgacao <= current_date
+        ]
+        for cand in candidates:
+            selection = [
+                (p, votes[cand])
+                for p in available
+                if cand in (votes := p.votos_validos if use_valid_votes else p.votos_totais)
+            ]
+            if not selection:
+                continue
 
-        if available_polls:
-            weights = np.array(
-                [calculate_poll_weight(p, current_date, half_life_days) for p in available_polls]
-            )
+            weights = np.array([
+                calculate_poll_weight(p, current_date, half_life_days)
+                for p, _ in selection
+            ])
             total_weight = float(np.sum(weights))
+            if total_weight <= 0.0:
+                continue
 
-            if total_weight > 0.0:
-                normalized_weights = weights / total_weight
+            normalized = weights / total_weight
+            estimates = np.array([pct for _, pct in selection])
+            sizes = np.array([p.tamanho_amostra for p, _ in selection])
+            mean = float(np.sum(normalized * estimates))
+            between = float(np.sum(normalized * (estimates - mean) ** 2))
+            sampling = float(np.sum(
+                normalized ** 2 * deff * estimates * (100.0 - estimates) / sizes
+            ))
+            # Faixa descritiva: combinação de dispersão e variância sob AAS.
+            spread = math.sqrt(between + sampling)
 
-                for cand in candidates:
-                    estimates = np.array(
-                        [
-                            (p.votos_validos if use_valid_votes else p.votos_totais).get(cand, 0.0)
-                            for p in available_polls
-                        ]
-                    )
-                    media_pond = float(np.sum(normalized_weights * estimates))
-
-                    # Variância ponderada observada entre as pesquisas
-                    var_between = float(
-                        np.sum(normalized_weights * ((estimates - media_pond) ** 2))
-                    )
-
-                    # Amostra efetiva acumulada
-                    n_eff = total_weight**2 / float(np.sum(weights**2))
-                    var_sampling = deff * (media_pond * (100.0 - media_pond)) / max(100.0, n_eff)
-
-                    se_total = math.sqrt(max(0.25, var_between + var_sampling))
-
-                    rows.append(
-                        {
-                            "data": current_date,
-                            "candidato": cand,
-                            "media_ponderada": round(media_pond, 2),
-                            "ic_80_inf": max(0.0, round(media_pond - z_80 * se_total, 2)),
-                            "ic_80_sup": min(100.0, round(media_pond + z_80 * se_total, 2)),
-                            "ic_95_inf": max(0.0, round(media_pond - z_95 * se_total, 2)),
-                            "ic_95_sup": min(100.0, round(media_pond + z_95 * se_total, 2)),
-                            "peso_total": round(total_weight, 2),
-                        }
-                    )
+            rows.append({
+                "data": current_date,
+                "candidato": cand,
+                "media_ponderada": round(mean, 2),
+                "ic_80_inf": max(0.0, round(mean - z_80 * spread, 2)),
+                "ic_80_sup": min(100.0, round(mean + z_80 * spread, 2)),
+                "ic_95_inf": max(0.0, round(mean - z_95 * spread, 2)),
+                "ic_95_sup": min(100.0, round(mean + z_95 * spread, 2)),
+                "peso_total": round(total_weight, 2),
+                "n_pesquisas": len(selection),
+            })
 
         current_date += timedelta(days=1)
 

@@ -42,7 +42,7 @@ margem_eleitoral/
 │   │   ├── metrics.py           # Mosteller M3/M5, Log-Odds, Erro Ponderado e Monte Carlo
 │   │   ├── predictive_model.py  # Modelo estado-espaço hierárquico, calibração e Monte Carlo
 │   │   ├── rejection_analysis.py # Modelagem de taxas de rejeição e teto eleitoral
-│   │   └── sensitivity_analysis.py # Avaliação das 13 variantes metodológicas
+│   │   └── sensitivity_analysis.py # Reexecução local em cenários alternativos
 │   ├── ingestion/               # Coletores de dados e orquestração de ETL
 │   │   ├── base.py              # Classe base abstrata para extração eleitoral
 │   │   ├── data_loader.py       # Carregador de alta performance com cache de sessão

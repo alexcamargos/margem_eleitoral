@@ -18,10 +18,23 @@ Nas democracias contemporâneas, divergências entre levantamentos amostrais e a
 
 O projeto **Margem Eleitoral** substitui o debate passional por **evidências matemáticas auditáveis**. A plataforma integra dois pilares visuais e analíticos de referência internacional (inspirados no jornalismo de dados de FiveThirtyEight e Plano Político):
 
-1. **Agregador Dinâmico Contínuo:** Modelo temporal com decaimento exponencial (meia-vida de 14 dias), ponderação por qualidade metodológica e raiz da amostra ($\sqrt{n_i}$), extraindo a trajetória latente do eleitorado com envelopes de credibilidade de 80% e 95%.
+1. **Agregador Dinâmico Contínuo:** Modelo temporal com decaimento exponencial (meia-vida de 14 dias), ponderação por qualidade metodológica e raiz da amostra ($\sqrt{n_i}$), estimando uma média das pesquisas divulgadas por data.
 2. **Painel de Auditoria e Desempenho de Institutos:** Plataforma de responsabilização que avalia a precisão de véspera, o viés partidário direcional (*house effects*) e o Erro Ponderado multivariado de cada instituto em relação à apuração oficial do TSE.
 
 ---
+
+## Edição presidencial de 2026
+
+A edição local usa pesquisas conferidas nos relatórios dos institutos ou
+nas publicações dos contratantes. Mostra a série descritiva e compara os
+levantamentos divulgados até a véspera com a apuração do TSE. A previsão e
+o diagnóstico inferencial de 2026 dependem da conferência da série.
+
+O comando `margem sync --feed-url` guarda a resposta bruta e gera o inventário
+de descoberta. A edição só é gerada pelo comando `margem curate`, a partir
+das decisões de conferência. Consulte o
+[guia de procedência](docs/08_procedencia_e_auditoria.md) para reproduzir
+a edição.
 
 ## Guia de pesquisas e os seis atos de análise
 
@@ -34,18 +47,18 @@ O guia **Como funcionam as pesquisas?** fica disponível na barra lateral, indep
 A análise de cada eleição é organizada em seis atos:
 
 1. **Ato 1: O Filme da Eleição (Agregador Dinâmico):**
-   * Curva suavizada diária com fitas de incerteza de 80% e 95% e dispersão pontual com transparência proporcional ao peso da pesquisa;
+   * Curva suavizada diária e pontos individuais na data de divulgação;
    * Marcos de campanha destacados sobre a série temporal e alternância entre votos totais e votos válidos.
 2. **Ato 2: Quem é Menos Rejeitado? (Termômetro da Rejeição):**
    * Gráfico de halteres (*Dumbbell / Cleveland Dot Plot*) confrontando as taxas de rejeição declaradas instituto a instituto;
    * Cartões executivos de rejeição média e placar competitivo de vantagem de rejeição;
-   * Monitoramento contínuo das pesquisas de 2º turno e formulação do teto eleitoral teórico ($\text{Teto}_i = 100\% - \text{Rejeição}_i$).
+   * Monitoramento contínuo das pesquisas de 2º turno e formulação do teto eleitoral teórico ($`\text{Teto}_i = 100\% - \text{Rejeição}_i`$).
 3. **Ato 3: A Prova dos Fatos (Pesquisas de Véspera vs. Urna):**
    * *Forest Plot* confrontando estimativas pontuais e intervalos de confiança de 95% (ajustados com $deff$) contra a linha vertical da apuração do TSE;
    * Taxa de Cobertura Empírica calculada em tempo real com teste binomial exato de calibração.
 4. **Ato 4: Anatomia do Erro e Auditoria:**
    * Gráfico de barras segmentadas por faixas de acerto (*Abaixo do Típico* vs. *Erro Típico*) confrontado com a *Faixa do Acaso ($P_{90}$)* derivada via simulação de Monte Carlo sob a hipótese nula ($H_0$);
-   * Tabela classificatória interativa com ordenação por Erro Ponderado (EP), Mosteller $M_3$, $M_5$ e Log-Odds $A$;
+   * Tabela classificatória interativa com ordenação por Erro Ponderado (EP), erro absoluto do líder, $M_5$ e Log-Odds $A$;
    * Grid de *Small Multiples* exibindo a inclinação (*tilt*) de cada instituto frente ao consenso de pares contemporâneos em janelas de $\pm 7$ dias.
 5. **Ato 5: O Veredito Científico:**
    * Diagnóstico inferencial formal: Teste $t$ de Student pareado e Teste de Wilcoxon sobre os resíduos;
@@ -54,8 +67,8 @@ A análise de cada eleição é organizada em seis atos:
 6. **Ato 6: Modelo Preditivo & Previsão Eleitoral:**
    * Modelo de estado-espaço com pós-estratificação pelo Colégio Eleitoral do TSE e calibração empírica pós-1º Turno;
    * Simulação de Monte Carlo com caudas pesadas ($t$-Student, $\nu = 5$) para probabilidades de vitória e envelopes de 95%;
-   * Backtesting retroativo por fim de campo e portões de qualidade; a data de divulgação não é usada no corte;
-   * Painel de sensibilidade com 13 variantes provenientes de feed ou valores fixos de contingência, e card de projeção Waterfall.
+   * Backtest retroativo por fim de campo e divulgação, com métricas do recorte;
+   * Sensibilidade recalculada e decomposição da estimativa do próprio modelo.
 
 ---
 
@@ -74,14 +87,14 @@ A metodologia combina escolhas implementadas no projeto com referências da lite
    * O cálculo usa $deff$ assumido; a função de intervalos adota 1,3 por padrão e a simulação da auditoria usa 1,35:
      $$\text{Var}(\hat{p}) = deff \times \frac{\hat{p}(1 - \hat{p})}{n}$$
 4. **Métricas de erro (Mosteller; Martin, Traugott e Mockabee):**
-   * **Mosteller 3 ($M_3$):** Desvio absoluto do candidato líder: $|\hat{p}_{\text{líder}} - P_{\text{líder}}|$.
+   * **Erro absoluto do líder:** Desvio absoluto do candidato líder: $|\hat{p}_{\text{líder}} - P_{\text{líder}}|$.
    * **Mosteller 5 ($M_5$):** Desvio da margem de vitória: $|(\hat{p}_1 - \hat{p}_2) - (P_1 - P_2)|$.
    * **Log-Odds de Viés ($A$):** $\ln \left( \frac{\hat{p}_1 / \hat{p}_2}{P_1 / P_2} \right)$ para testar assimetria direcional na razão de chances.
 5. **Formulação Estrutural do Erro Ponderado (EP):**
    $$EP = (1 - a) \times D + a \times F + 0{,}5 \times X$$
    onde $D$ é o erro nas margens com decaimento exponencial por competitividade, $F$ é o Eleitorado Fora do Lugar (Distância de Variação Total $L_1$ / Índice de Duncan) e $X$ é a penalização suave de fronteiras eleitorais.
 6. **Distribuição Nula via Simulação de Monte Carlo ($H_0$):**
-   * Sorteios multinomiais sobre o resultado oficial com $n_{\text{eff}} = \max(100, \operatorname{round}(n/deff))$ ($10{.}000$ iterações) para estabelecer os percentis objetivos $P_{25}$, mediana $A_{50}$, $P_{75}$ e a **Faixa do Acaso ($P_{90}$)**.
+   * Sorteios multinomiais sobre o resultado oficial com $n_{\text{eff}} = \max(100, \mathrm{round}(n/deff))$ ($10{.}000$ iterações) para estabelecer os percentis objetivos $P_{25}$, mediana $A_{50}$, $P_{75}$ e a **Faixa do Acaso ($P_{90}$)**.
 7. **Gatekeeper Eleitoral e Blindagem Constitucional:**
    * Garantia formal de que no 2º Turno haja estritamente 2 candidatos ativos e que o somatório de votos totais, brancos/nulos e indecisos convirja para 100%.
 
@@ -116,7 +129,7 @@ margem_eleitoral/
 │   │   ├── metrics.py           # Mosteller, Log-Odds, Erro Ponderado e Monte Carlo
 │   │   ├── predictive_model.py  # Modelo estado-espaço hierárquico e calibração
 │   │   ├── rejection_analysis.py # Modelagem de rejeição, teto eleitoral e dumbbell
-│   │   └── sensitivity_analysis.py # Avaliação das 13 variantes metodológicas
+│   │   └── sensitivity_analysis.py # Reexecução local em cenários alternativos
 │   ├── ingestion/               # Coletores de dados e pipelines de ETL
 │   │   ├── base.py              # Classe base abstrata para extração eleitoral
 │   │   ├── data_loader.py       # Carregador com cache em sessão
@@ -184,7 +197,7 @@ uv run margem status --year 2026 --turno 2
 # Sincronizar pesquisas oficiais do 2º Turno junto ao TSE ou feed web
 uv run margem sync --year 2026
 
-# Auditar autenticidade das pesquisas cruzando com o censo do PesqEle
+# Conferir a presença dos protocolos no censo do PesqEle
 uv run margem audit --year 2026
 
 # Inserir nova pesquisa manualmente sob validação estrita do Gatekeeper

@@ -76,7 +76,7 @@ uv run margem sync --year 2026
 # Sincronização oficial junto ao censo/pacote do TSE por turno
 uv run margem sync --year 2026 --official --turno 1 --force
 
-# Sincronização via feed web aberto estruturado
+# Coleta de um inventário para conferência
 uv run margem sync --year 2026 --feed-url "https://exemplo.com/feed_pesquisas.json"
 ```
 
@@ -109,7 +109,7 @@ uv run margem process --year 2026 --turno 2
 ```bash
 uv run margem predict --year 2026 --turno 2 --simulations 10000 --tau 14.0
 ```
-Gera a projeção do agregador e do modelo preditivo (suporta também `--cutoff YYYY-MM-DD`). Na CLI, `--tau` tem padrão `7.0` e é aplicado tanto a `half_life_days` do agregador quanto a `tau_days` do modelo preditivo, sobrescrevendo o padrão `14.0` de `config/settings.yaml`. O corte usa a data de fim de campo e não verifica a data de divulgação; a disponibilidade histórica requer conferência adicional.
+Gera a projeção do agregador e do modelo preditivo (suporta também `--cutoff YYYY-MM-DD`). Na CLI, `--tau` tem padrão `7.0` e é aplicado tanto a `half_life_days` do agregador quanto a `tau_days` do modelo preditivo, sobrescrevendo o padrão `14.0` de `config/settings.yaml`. O corte verifica o fim de campo e a data de divulgação.
 
 ---
 
@@ -152,7 +152,7 @@ uv run pytest --cov=src --cov-report=term-missing tests/
 * `tests/test_rejection_analysis.py`: Médias de rejeição, teto eleitoral e Cleveland Dot Plot.
 * `tests/test_schemas.py`: Contratos Pydantic v2 de pesquisas, resultados oficiais e cronologia de campo.
 * `tests/test_second_round_sync.py`: Sincronização de pesquisas de 2º Turno via feed/coletor e reatividade do carregador.
-* `tests/test_sensitivity_analysis.py`: Avaliação comparativa das 13 variantes metodológicas ($S0$ a $S11$).
+* `tests/test_sensitivity_analysis.py`: Reexecução da previsão sob hipóteses alternativas.
 * `tests/test_story_acts.py`: Renderização segura e sem exceções do guia e dos seis atos da aplicação.
 * `tests/test_tse_cross_validation.py`: Validação cruzada com o censo do PesqEle do TSE.
 * `tests/test_valid_votes.py`: Conversão canônica para votos válidos e expurgo de não-válidos.

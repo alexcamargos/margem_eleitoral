@@ -18,8 +18,10 @@ class MetodologiaEnum(str, Enum):
 
     PRESENCIAL_DOMICILIAR = "PRESENCIAL_DOMICILIAR"
     PRESENCIAL_FLUXO = "PRESENCIAL_FLUXO"
+    PRESENCIAL = "PRESENCIAL"
     TELEFONICA_CATI = "TELEFONICA_CATI"
     TELEFONICA_URA = "TELEFONICA_URA"
+    TELEFONICA = "TELEFONICA"
     ONLINE = "ONLINE"
 
 
@@ -66,6 +68,7 @@ class PesquisaEleitoralSchema(BaseModel):
         deff_estimado: Fator de efeito de delineamento amostral (default: 1.3).
         votos_totais: Mapeamento de candidato para percentual bruto de intenção de voto.
         votos_validos: Mapeamento de candidato para percentual recalculado de votos válidos.
+        validos_publicados: Indica se os válidos vieram da divulgação conferida.
         percentual_indecisos: Percentual de indecisos / não sabe / não respondeu.
         percentual_brancos_nulos: Percentual de brancos e nulos somados.
         rejeicao: Mapeamento opcional de candidato para percentual de rejeição ("não votaria de jeito nenhum").
@@ -89,13 +92,14 @@ class PesquisaEleitoralSchema(BaseModel):
     data_divulgacao: date
     tamanho_amostra: int = Field(..., gt=0)
     margem_erro_declarada: float = Field(..., gt=0.0, le=10.0)
-    nivel_confianca: float = Field(default=0.95, gt=0.8, lt=1.0)
+    nivel_confianca: float | None = Field(default=0.95, gt=0.8, lt=1.0)
     metodologia: MetodologiaEnum
     deff_estimado: float = Field(default=1.3, ge=1.0, le=3.0)
     votos_totais: dict[str, float]
     votos_validos: dict[str, float]
-    percentual_indecisos: float = Field(..., ge=0.0, le=100.0)
-    percentual_brancos_nulos: float = Field(..., ge=0.0, le=100.0)
+    validos_publicados: bool | None = None
+    percentual_indecisos: float | None = Field(..., ge=0.0, le=100.0)
+    percentual_brancos_nulos: float | None = Field(..., ge=0.0, le=100.0)
     rejeicao: dict[str, float] | None = Field(
         default=None,
         description="Mapeamento de candidato para percentual de rejeição declarada",
@@ -166,9 +170,15 @@ class PesquisaEleitoralSchema(BaseModel):
         if self.turno == 2:
             ElectoralGatekeeper.validate_second_round_candidate_count(
                 turno=self.turno,
-                candidates_with_votes=self.votos_totais,
+                candidates_with_votes=self.votos_totais or self.votos_validos,
                 poll_id=self.id_registro_tse,
             )
+        if (
+            self.turno == 2
+            and self.votos_totais
+            and self.percentual_brancos_nulos is not None
+            and self.percentual_indecisos is not None
+        ):
             ElectoralGatekeeper.validate_poll_sum(
                 votos_totais=self.votos_totais,
                 percentual_brancos_nulos=self.percentual_brancos_nulos,

@@ -1,9 +1,35 @@
 """Testes unitários para o pipeline de ETL e coletores do TSE e PesqEle."""
 
+from pathlib import Path
+
+import httpx
+import pytest
+from pytest_mock import MockerFixture
+
 from src.ingestion.pesqele_collector import PesqEleCollector
 from src.ingestion.pipeline import run_etl_for_year
 from src.ingestion.tse_results import TSEResultsExtractor
 from src.transformations.schemas import PesquisaEleitoralSchema, ResultadoOficialTSESchema
+
+
+@pytest.fixture(autouse=True)
+def use_official_snapshots(mocker: MockerFixture) -> None:
+    """Isola as verificações de ETL da rede.
+
+    Args:
+        mocker: Fixture para interceptar a consulta externa.
+
+    Returns:
+        None.
+
+    Raises:
+        Nenhuma exceção própria.
+    """
+    mocker.patch.object(
+        TSEResultsExtractor,
+        "fetch_from_tse_api",
+        side_effect=httpx.ConnectError("Teste isolado de rede"),
+    )
 
 
 def test_tse_results_extractor_2026() -> None:
@@ -99,8 +125,35 @@ def test_pesqele_collector_2022() -> None:
     assert "validos_Bolsonaro" in df.columns
 
 
-def test_run_etl_pipeline_both_years() -> None:
-    """Valida a execução ponta a ponta do orquestrador de ETL para 2026 e 2022."""
+def test_run_etl_pipeline_both_years(
+    mocker: MockerFixture, tmp_path: Path
+) -> None:
+    """Executa o ETL histórico com gravações redirecionadas.
+
+    Args:
+        mocker: Fixture para redirecionar a persistência.
+        tmp_path: Diretório que recebe as saídas do teste.
+
+    Returns:
+        None.
+
+    Raises:
+        AssertionError: Se as saídas não forem geradas.
+    """
+    write_official = TSEResultsExtractor.save_processed
+    write_polls = PesqEleCollector.save_processed
+    mocker.patch.object(
+        TSEResultsExtractor, "save_processed", autospec=True,
+        side_effect=lambda self: write_official(
+            self, dest_path=tmp_path / f"resultado_{self.year}.json"
+        ),
+    )
+    mocker.patch.object(
+        PesqEleCollector, "save_processed", autospec=True,
+        side_effect=lambda self: write_polls(
+            self, dest_path=tmp_path / f"pesquisas_{self.year}.parquet"
+        ),
+    )
     tse_2026, polls_2026 = run_etl_for_year(year=2026, turno=1)
     assert tse_2026.ano == 2026
     assert len(polls_2026) > 0

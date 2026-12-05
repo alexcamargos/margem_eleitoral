@@ -1,7 +1,6 @@
 """Testes unitários funcionais para o módulo CLI do terminal (src/cli.py)."""
 
 import argparse
-from unittest.mock import MagicMock
 
 import pytest
 from pytest_mock import MockerFixture
@@ -46,7 +45,7 @@ def test_cmd_sync_execution(mocker: MockerFixture, capsys: pytest.CaptureFixture
     """Valida a execução do comando sync chamando o coletor."""
     mocker.patch(
         "src.ingestion.pesqele_collector.PesqEleCollector.sync_official_second_round_polls",
-        return_value=[MagicMock(), MagicMock()],
+        return_value=[mocker.Mock(), mocker.Mock()],
     )
     parser = build_parser()
     args = parser.parse_args(["sync", "--year", "2026"])
@@ -74,11 +73,11 @@ def test_cmd_predict_execution(capsys: pytest.CaptureFixture[str]) -> None:
         [
             "predict",
             "--year",
-            "2026",
+            "2022",
             "--turno",
             "2",
             "--cutoff",
-            "2026-10-19",
+            "2022-10-29",
             "--simulations",
             "500",
         ]

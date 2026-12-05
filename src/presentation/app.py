@@ -5,10 +5,9 @@ no padrão dark mode da referência (Plano Político), e atualização contínua
 """
 
 import csv
-import json
 import logging
 import sys
-from datetime import datetime
+from datetime import timedelta
 from html import escape
 from pathlib import Path
 
@@ -31,10 +30,13 @@ from src.presentation.components.polls_list_modal import render_polls_modal
 from src.presentation.story_acts.act1_uncertainty import render_uncertainty_modal
 from src.presentation.story_acts.act2_election_film import render_act2
 from src.presentation.story_acts.act3_rejection import render_act3
-from src.presentation.story_acts.act4_eve_clash import render_act4
+from src.presentation.story_acts.act4_eve_clash import (
+    render_act4,
+    render_edition_comparison,
+)
 from src.presentation.story_acts.act5_error_anatomy import render_act5
 from src.presentation.story_acts.act6_scientific_verdict import render_act6
-from src.presentation.story_acts.act7_predictive_forecast import render_act7
+from src.presentation.story_acts.act7_predictive_forecast import render_act7, render_backtest
 from src.transformations.schemas import PesquisaEleitoralSchema, ResultadoOficialTSESchema
 
 logger = logging.getLogger(__name__)
@@ -85,6 +87,7 @@ def _load_dataset_safely(
             include_subnational=include_subnational,
             cargo=cargo,
             uf=uf,
+            published_only=True,
         )
     except _DATASET_LOAD_ERRORS as exc:
         logger.exception(
@@ -439,12 +442,14 @@ def main() -> None:
         turno_selecionado = st.sidebar.radio("Turno:", ["1º Turno (Turno Único)"], index=0)
     else:
         turno_selecionado = st.sidebar.radio(
-            "Turno:", ["1º Turno (Consolidado)", "2º Turno (Contínuo)"], index=0
+            "Turno:", ["1º Turno (Consolidado)", "2º Turno (Contínuo)"], index=int(ano_eleicao == 2026 and not is_subnacional)
         )
     turno_num = 1 if "1º" in turno_selecionado else 2
     turno_label = "1º Turno" if turno_num == 1 else "2º Turno"
 
-    # Carrega resultado oficial e pesquisas do turno selecionado via data_loader
+    edicao_presidencial = ano_eleicao == 2026 and not is_subnacional
+
+    # Carrega a edição publicada localmente.
     tse_result, eve_polls, all_polls = _load_dataset_safely(
         year=ano_eleicao,
         turno=turno_num,
@@ -597,26 +602,18 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    if ano_eleicao == 2026 and cargo_selecionado == "Presidente da República":
-        feed = (
-            Path(__file__).resolve().parents[2]
-            / "data/raw/2026/presidente/feed_pesquisas_publicadas_2026.json"
-        )
-        try:
-            metadata = json.loads(feed.read_text(encoding="utf-8"))
-            updated = datetime.fromisoformat(metadata["atualizado_em"])
-            if updated.utcoffset() is None:
-                raise ValueError("Data sem fuso horário")
-            updated_text = updated.strftime("%d/%m/%Y às %H:%M %z")
-        except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
-            updated_text = "data não disponível"
+    if edicao_presidencial:
         st.caption(
-            f"Feed histórico de pesquisas: última atualização informada em {updated_text}. "
-            "Esta data é do feed e não comprova atualização automática nem atualização da base exibida."
+            "Edição presidencial de 2026 em curadoria. O painel usa as pesquisas "
+            "conferidas nas publicações originais."
         )
-        st.warning(
-            "A conferência independente das pesquisas e dos percentuais nas publicações originais ainda não está concluída. O registro no PesqEle não valida os resultados divulgados."
-        )
+        if all_polls:
+            cutoff_label = (get_election_date(ano_eleicao, turno_num) - timedelta(days=1))
+            st.caption(
+                f"{len(all_polls)} pesquisas conferidas no recorte. "
+                f"A comparação de véspera inclui {len(eve_polls)} "
+                f"divulgadas até {cutoff_label:%d/%m/%Y}."
+            )
 
     has_polls = len(all_polls) > 0
 
@@ -656,7 +653,7 @@ def main() -> None:
     t1_polls_all = None
     t1_dt = None
 
-    if has_polls:
+    if has_polls and not (edicao_presidencial or is_subnacional):
         # Carrega dados multi-escopo e calibração de 1º turno para o Storytelling e Modelo Preditivo
         _, _, multiscope_polls = _load_dataset_safely(
             year=ano_eleicao,
@@ -704,7 +701,10 @@ def main() -> None:
 
     with tabs[0]:
         if has_polls:
-            render_act2(polls=all_polls)
+            if edicao_presidencial:
+                render_act2(polls=all_polls, descriptive=True)
+            else:
+                render_act2(polls=all_polls)
         else:
             st.button(
                 "A gente não tem pesquisa agregada para esse cargo nesse estado",
@@ -718,10 +718,15 @@ def main() -> None:
             )
 
     with tabs[1]:
-        render_act3(year=ano_eleicao, turno=turno_num, cargo=cargo_selecionado)
+        if edicao_presidencial:
+            st.info("A série de rejeição de 2026 está em conferência.")
+        else:
+            render_act3(year=ano_eleicao, turno=turno_num, cargo=cargo_selecionado)
 
     with tabs[2]:
-        if has_polls and eve_polls:
+        if edicao_presidencial:
+            render_edition_comparison(eve_polls, tse_result)
+        elif has_polls and eve_polls:
             render_act4(
                 eve_polls=eve_polls,
                 tse_result=tse_result,
@@ -741,7 +746,12 @@ def main() -> None:
             )
 
     with tabs[3]:
-        if has_polls and eve_polls:
+        if edicao_presidencial:
+            st.info(
+                "As diferenças por levantamento estão na comparação de véspera. "
+                "A classificação por instituto depende da conferência da série."
+            )
+        elif has_polls and eve_polls:
             render_act5(
                 eve_polls=eve_polls,
                 all_polls=all_polls,
@@ -763,7 +773,9 @@ def main() -> None:
             )
 
     with tabs[4]:
-        if has_polls and eve_polls:
+        if edicao_presidencial:
+            st.info("O diagnóstico inferencial de 2026 está em revisão.")
+        elif has_polls and eve_polls:
             render_act6(
                 eve_polls=eve_polls,
                 tse_result=tse_result,
@@ -785,7 +797,19 @@ def main() -> None:
             )
 
     with tabs[5]:
-        if has_polls and multiscope_polls:
+        if edicao_presidencial:
+            st.info("A previsão de 2026 depende da conferência da série completa.")
+            if all_polls and has_concluded and tse_result is not None:
+                st.markdown("### Backtest da edição conferida")
+                render_backtest(
+                    all_polls,
+                    tse_result,
+                    election_dt,
+                    show_promotion_gates=False,
+                )
+        elif is_subnacional:
+            st.info("A previsão neste painel é uma análise presidencial.")
+        elif has_polls and multiscope_polls:
             if "pytest" not in sys.modules:
                 import importlib
 

@@ -52,9 +52,8 @@ def render_documentation_content() -> None:
             ### Limites de interpretação
             A faixa do acaso é uma referência calculada sob um modelo simplificado, não identifica
             a causa de um desvio. Cobertura, não resposta e mudanças de opinião podem influenciar
-            a comparação. O backtest seleciona pesquisas pela data de fim de campo, sem verificar
-            a data de divulgação. A tabela de sensibilidade usa um feed ou valores fixos de
-            contingência e não necessariamente recalcula variantes para a disputa selecionada.
+            a comparação. O backtest limita fim de campo e divulgação à data de corte.
+            O modelo local recalcula as variantes de sensibilidade para a disputa selecionada.
             """
         )
 
@@ -116,10 +115,10 @@ def render_documentation_content() -> None:
             As orientações da [WAPOR](https://wapor.org/) e da [AAPOR](https://aapor.org/)
             são referências para boas práticas e transparência. As métricas abaixo são
             atribuídas às obras de Mosteller e de Martin, Traugott e Mockabee.
-            * **Mosteller 3 ($M_3$):** Erro absoluto pontual do candidato líder:
+            * **Erro absoluto do líder:** Distância até a votação oficial do líder:
             """
         )
-        st.latex(r"M_3 = |\hat{p}_{\text{líder}} - P_{\text{líder}}|")
+        st.latex(r"E_{\text{líder}} = |\hat{p}_{\text{líder}} - P_{\text{líder}}|")
         st.markdown(
             r"""
             * **Mosteller 5 ($M_5$):** Erro absoluto na margem de vitória ($1º \times 2º$ colocado):
@@ -228,10 +227,8 @@ def render_documentation_content() -> None:
             ---
 
             ### 10. Análise de sensibilidade metodológica
-            O painel apresenta P e as variantes S0 a S11 a partir de um feed específico ou de
-            valores fixos de contingência. Esses valores não são necessariamente recalculados
-            para a eleição selecionada; a tabela e as regras estão descritas na documentação
-            `docs/03_metodologia_e_formulacoes_estatisticas.md`.
+            A tabela compara execuções do modelo no mesmo corte, variando a janela
+            de campo, o decaimento ou a inclusão de pesquisas subnacionais.
             """
         )
 

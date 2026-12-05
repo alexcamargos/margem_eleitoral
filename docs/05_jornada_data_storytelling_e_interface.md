@@ -40,7 +40,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
 * **Componente Interativo:** *Simulador de Amostragem da Lei dos Grandes Números e Teorema Central do Limite* (`src/presentation/components/simulator.py`).
 * **Controles Interativos:**
   * Tamanho da amostra ($n$ de $500$ a $5{.}000$);
-  * Intenção real no universo ($p_{\text{real}}$ de $30\%$ a $70\%$);
+  * Intenção real no universo ($p_{\text{real}}$ de 30% a 70%);
   * Efeito de delineamento ($deff$ de $1{,}0$ a $2{,}0$);
   * Número de pesquisas simuladas ($200$ a $2{.}000$).
 * **Entrega Cognitiva:** O usuário visualiza o histograma das amostras simuladas comparado à curva normal teórica e às faixas calculadas sob as hipóteses da simulação.
@@ -50,7 +50,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
 * **Componente Interativo:** *Trend Chart do Agregador Dinâmico* (`src/presentation/components/trend_chart.py`).
 * **Recursos Visuais:**
   * Linhas contínuas de trajetória por candidato;
-  * Fitas de incerteza e envelopes de credibilidade sombreados de $80\%$ e $95\%$;
+  * Fitas de incerteza e envelopes de credibilidade sombreados de 80% e 95%;
   * Dispersão pontual de cada pesquisa registrada com opacidade proporcional ao seu peso estatístico ($W_i = w_{\text{tempo}} \times w_{\text{qualidade}} \times \sqrt{n_i}$);
   * Linhas verticais indicando marcos substantivos da campanha (início do horário eleitoral na TV, debates de grande repercussão, etc.).
 * **Controles Interativos:**
@@ -62,7 +62,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
 * **Componentes Interativos:**
   * **Gráfico de Halteres (*Dumbbell / Cleveland Dot Plot*):** Exibe a rejeição de cada concorrente instituto a instituto em linha horizontal conectando os dois pontos (`src/presentation/components/dumbbell_chart.py`);
   * **Cards Executivos de Rejeição Média:** Exibe a média aritmética da rejeição de cada candidato e a vantagem relativa em pontos;
-  * **Teto Eleitoral Teórico:** Calcula a referência $\text{Teto}_i = 100\% - \text{Rejeição}_i$; a rejeição declarada pode mudar.
+  * **Teto Eleitoral Teórico:** Calcula a referência $`\text{Teto}_i = 100\% - \text{Rejeição}_i`$; a rejeição declarada pode mudar.
 
 ### Ato 3: A Prova dos Fatos (Pesquisas de Véspera vs. Urna)
 * **Objetivo:** Confrontar de forma honesta as últimas estimativas divulgadas pelos institutos com o resultado oficial apurado pelo Tribunal Superior Eleitoral.
@@ -74,7 +74,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
   * Barras horizontais de erro: Estimativa pontual $\pm 1{,}96 \times SE_{\text{ajustado}}$ (incorporando o $deff$ de Kish);
   * Linha vertical sólida contrastante: Apuração oficial da urna no TSE.
 * **Métrica Central em Destaque:**
-  * **Taxa de Cobertura Empírica:** Percentual de intervalos de confiança que cruzam a linha da apuração oficial frente à meta nominal teórica de $95\%$, com teste binomial exato de calibração.
+  * **Taxa de Cobertura Empírica:** Percentual de intervalos de confiança que cruzam a linha da apuração oficial frente à meta nominal teórica de 95%, com teste binomial exato de calibração.
 
 ### Ato 4: Anatomia do Erro e Auditoria de Institutos
 * **Objetivo:** Fornecer um painel aprofundado de auditoria e responsabilização dos institutos em duas camadas complementares:
@@ -83,7 +83,7 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
 * **Componentes Visuais:**
   * **Gráfico de Barras Segmentadas de Erro Ponderado:** Decomposição visual dos erros divididos por faixas (*Abaixo do Típico* vs. *Erro Típico*) com a linha tracejada da *Faixa do Acaso ($P_{90}$)* derivada via Monte Carlo (`src/presentation/components/bar_error_chart.py`);
   * **Tabela Interativa e Auditável:** Tabela classificatória com busca, ordenação dinâmica por qualquer métrica de erro, data de campo e tamanho de amostra;
-  * **Grid de Small Multiples de Inclinação Longitudinal (Tilt):** Matriz de subplots exibindo a inclinação de cada instituto em relação ao consenso de mercado em janelas móveis de $\pm 7$ dias, com intervalo $t$-Student de $80\%$ (`src/presentation/components/small_multiples.py`);
+  * **Grid de Small Multiples de Inclinação Longitudinal (Tilt):** Matriz de subplots exibindo a inclinação de cada instituto em relação ao consenso de mercado em janelas móveis de $\pm 7$ dias, com intervalo $t$-Student de 80% (`src/presentation/components/small_multiples.py`);
   * **Caixa Metodológica Expansível:** Memorial com todas as equações matemáticas exibidas em LaTeX para conferência técnica imediata.
 
 ### Ato 5: O Veredito Científico (Diagnóstico do TSE)
@@ -91,16 +91,16 @@ Antes da navegação pelos atos, o topo da interface apresenta os **Hero Executi
 * **Bateria de Diagnósticos Automatizados:**
   * Cards interativos com resultados do Teste $t$ de Student pareado, Teste de Wilcoxon e Teste Binomial exato;
   * Tabela de Análise de Variância (ANOVA de Tipo II) para isolar efeitos sistemáticos de institutos (*house effects*) e metodologia;
-  * Decomposição descritiva: o código calcula $MSE = \text{Bias}^2 + \text{Var}_{\text{Empírica}}$ e informa os demais indicadores separadamente;
+  * Decomposição descritiva: o código calcula o erro quadrático médio observado e informa os demais indicadores separadamente;
   * Interpretação condicionada às hipóteses; os testes não identificam causas nem comprovam ou descartam fraude.
 
 ### Ato 6: Modelo Preditivo & Previsão Eleitoral
 * **Objetivo:** Projetar o desfecho da eleição utilizando um modelo estado-espaço com pós-estratificação pelo Colégio Eleitoral do TSE, calibração empírica pós-1º Turno e simulação de Monte Carlo com caudas pesadas.
 * **Componentes Visuais:**
-  * **Card de Projeção Waterfall:** Apresenta componentes da conta da projeção; pode usar dados de feed específico (`src/presentation/components/waterfall_projection_card.py`);
+  * **Card de Projeção Waterfall:** Apresenta componentes da conta da projeção; usa as etapas da própria previsão (`src/presentation/components/waterfall_projection_card.py`);
   * **Gráficos de Densidade Probabilística:** Curvas de distribuição com caudas pesadas ($t$-Student, $\nu=5$) e probabilidade empírica de vitória;
-  * **Tabela de Análise de Sensibilidade Metodológica:** Apresenta a linha principal e 12 variantes ($S0$ a $S11$), vindas de feed ou valores fixos de contingência (`src/presentation/components/sensitivity_table_card.py`);
-  * **Painel de Validação Retroativa (Point-in-Time Backtesting):** Mostra métricas em datas de corte ($T-30$ a $T-1$); o filtro usa fim de campo, sem verificar data de divulgação.
+  * **Tabela de Análise de Sensibilidade Metodológica:** Apresenta a referência e as variantes recalculadas pelo modelo (`src/presentation/components/sensitivity_table_card.py`);
+  * **Painel de Validação Retroativa (Point-in-Time Backtesting):** Mostra métricas em datas de corte ($T-30$ a $T-1$); o filtro usa fim de campo e divulgação.
 
 ---
 

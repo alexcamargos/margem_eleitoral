@@ -53,7 +53,7 @@ Pesquisas eleitorais não são urnas antecipadas. O eleitorado brasileiro toma d
 * **Voto Útil:** Eleitores de terceira via ou candidaturas menores frequentemente migram seus votos de forma abrupta para o primeiro colocado para tentar liquidar a disputa no 1º turno, ou para o segundo colocado para forçar a realização do 2º turno.
 
 ### 5. Abstenção Diferencial no Comparecimento à Urna
-No Brasil, o voto é formalmente obrigatório, mas a taxa de abstenção histórica gira em torno de **$20\%$ a $21\%$** no primeiro turno (cerca de $30$ a $32$ milhões de cidadãos ausentes).
+No Brasil, o voto é formalmente obrigatório, mas a taxa de abstenção histórica gira em torno de **20% a 21%** no primeiro turno (cerca de $30$ a $32$ milhões de cidadãos ausentes).
 * A intenção declarada em uma pesquisa pode diferir do comparecimento efetivo no dia da eleição.
 * No dia da eleição, o comparecimento físico efetivo é influenciado por barreiras de transporte, condições climáticas, obrigações de trabalho e desengajamento político.
 * Se eleitores com menor escolaridade ou residentes em periferias se abstiverem em taxa $5$ pontos percentuais superior à de eleitores de maior renda, o resultado apurado pelo TSE será diferente da intenção declarada dias antes, **sem que tenha havido qualquer erro de apuração nas urnas eletrônicas**.
@@ -62,9 +62,9 @@ No Brasil, o voto é formalmente obrigatório, mas a taxa de abstenção histór
 
 ## Decomposição Algorítmica do Total Survey Error
 
-O módulo `src/analytics/hypothesis_tests.py` implementa a função `decompose_total_survey_error`, que operacionaliza a decomposição formal do Erro Quadrático Médio ($MSE$) com base em Groves et al. (2004):
+O módulo `src/analytics/hypothesis_tests.py` implementa a função `decompose_total_survey_error`, que operacionaliza a comparação descritiva do Erro Quadrático Médio ($MSE$) com base em Groves et al. (2004):
 
-$$MSE = \text{Bias}^2 + \text{Var}_{\text{Empírica}}$$
+$$MSE = \frac{1}{K}\sum_i(\hat p_{v,i}-P_{\text{TSE}})^2$$
 
 Onde:
 1. **Viés Médio ($\text{Bias}$):** Diferença entre a média das estimativas de véspera dos institutos e a apuração da urna:
@@ -74,14 +74,17 @@ Onde:
 3. **Variância Empírica Observada ($\text{Var}_{\text{Empírica}}$):** Dispersão real observada entre os institutos de véspera:
    $$\text{Var}_{\text{Empírica}} = \frac{1}{K - 1} \sum_{i=1}^{K} \left( \hat{p}_{v,i} - \bar{p}_{\text{véspera}} \right)^2$$
 4. **Excesso de Dispersão Não-Amostral ($\text{Var}_{\text{Não-Amostral}}$):**
-   $$\text{Var}_{\text{Não-Amostral}} = \max\left(0{,}0; \; \text{Var}_{\text{Empírica}} - \text{Var}_{\text{Teórica}}\right)$$
+
+   ```math
+   \text{Var}_{\text{Não-Amostral}} = \max\left(0{,}0; \; \text{Var}_{\text{Empírica}} - \text{Var}_{\text{Teórica}}\right)
+   ```
 5. **Variância Atribuível a Movimentação Tardia (Late Swing):**
    Contrastando a série de pesquisas de véspera (datas de fim de campo nos três dias anteriores ou no próprio dia da eleição) com os levantamentos de pré-véspera ($T-7$ a $T-3$ ou rodada imediatamente anterior expandida até $14$ dias):
    $$\text{Var}_{\text{Late Swing}} = (\bar{p}_{\text{véspera}} - \bar{p}_{\text{pré-véspera}})^2$$
    *Nota Metodológica:* O sistema aplica busca dinâmica em dois estágios: janela padrão de até $7$ dias antes da véspera e, caso não haja levantamentos no período (cenário atípico de espaçamento amostral), expande dinamicamente para até $14$ dias para capturar a rodada anterior. Se mesmo com $14$ dias não houver dados, o indicador é reportado como **`N/D`** (Não Disponível), evitando atribuir espuriamente valor zero a uma ausência amostral.
 6. **Variância Estrutural Residual:**
    $$\text{Var}_{\text{Estrutural}} = \text{Var}_{\text{Não-Amostral}}$$
-   O movimento tardio é informado separadamente e não é subtraído desse excesso.
+   A diferença entre janelas é apresentada separadamente, em pontos percentuais. Ela também pode refletir mudanças nos institutos e cenários observados.
 
 Esses indicadores são descritivos: a diferença entre médias pode refletir também mudanças na composição dos institutos. O cálculo não isola causalmente amostragem, voto útil, abstenção ou método; o termo de movimento tardio não é uma parcela adicional independente do MSE.
 
@@ -105,7 +108,7 @@ Alternativa não paramétrica ao teste $t$, com hipóteses próprias sobre as di
 * **Decisão:** Se $p\text{-valor} \ge 0{,}05$, não se rejeita a hipótese nula; isso não demonstra simetria nem ausência de viés.
 
 ### 3. Teste Binomial Exato de Cobertura Nominal
-Avalia se a taxa empírica de cobertura dos intervalos de 95% ajustados com $deff$ diverge da probabilidade teórica de $95\%$:
+Avalia se a taxa empírica de cobertura dos intervalos de 95% ajustados com $deff$ diverge da probabilidade teórica de 95%:
 * **Hipótese:** $H_0: \theta = 0{,}95$ vs $H_1: \theta < 0{,}95$ (unilateral à esquerda via `scipy.stats.binomtest`).
 * **Decisão:** Avalia se os intervalos de confiança dos institutos foram devidamente calibrados ou se sofreram subcobertura estatística.
 

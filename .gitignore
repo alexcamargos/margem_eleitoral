@@ -14,3 +14,9 @@ wheels/
 .coverage
 .ruff_cache/
 htmlcov/
+
+# Local data editions and collection snapshots
+/scratch/
+/data/interim/
+/data/raw/*/presidente/feed_snapshots/
+/data/processed/*/presidente/edicao_*.parquet

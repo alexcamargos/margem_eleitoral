@@ -152,11 +152,10 @@ def create_win_probability_distribution_chart(
 
 
 def create_backtest_convergence_chart(backtest_df: pl.DataFrame) -> go.Figure:
-    """Cria o gráfico comparativo de convergência Point-in-Time (Modelo vs. Média Simples).
+    """Cria o gráfico comparativo de convergência Point-in-Time.
 
-    Exibe em dois eixos coordenados a redução do Erro Ponderado (EP) do Modelo Estado-Espaço
-    Calibrado frente à média simples não calibrada ao longo dos horizontes (T-30d até T-1d),
-    junto à evolução da probabilidade atribuída ao vencedor real da eleição.
+    Exibe o erro ponderado do modelo e das médias de referência por horizonte,
+    junto à probabilidade atribuída ao vencedor real da eleição.
 
     Args:
         backtest_df: Polars DataFrame retornado por `run_point_in_time_backtest`.
@@ -189,14 +188,31 @@ def create_backtest_convergence_chart(backtest_df: pl.DataFrame) -> go.Figure:
         go.Bar(
             x=labels_x,
             y=ep_base,
-            name="Erro da Média Simples (Sem Modelo)",
+            name="Média acumulada",
             marker=dict(color="rgba(148, 163, 184, 0.40)", line=dict(color="#94A3B8", width=1)),
             text=[f"{v:.2f}" for v in ep_base],
             textposition="auto",
-            hovertemplate="Horizonte: %{x}<br>Erro Média Simples: %{y:.2f} pp<extra></extra>",
+            hovertemplate="Horizonte: %{x}<br>Média acumulada: %{y:.2f} pp<extra></extra>",
         ),
         secondary_y=False,
     )
+
+    references = (
+        ("erro_ponderado_baseline_14d", "Média de 14 dias", "#A78BFA"),
+        ("erro_ponderado_baseline_14d_por_instituto", "Uma por instituto (14 dias)", "#FBBF24"),
+    )
+    for column, label, color in references:
+        if column in df_sorted.columns:
+            fig.add_trace(
+                go.Bar(
+                    x=labels_x,
+                    y=df_sorted[column].to_list(),
+                    name=label,
+                    marker=dict(color=color, opacity=0.75),
+                    hovertemplate=f"Horizonte: %{{x}}<br>{label}: %{{y:.2f}} pp<extra></extra>",
+                ),
+                secondary_y=False,
+            )
 
     fig.add_trace(
         go.Bar(

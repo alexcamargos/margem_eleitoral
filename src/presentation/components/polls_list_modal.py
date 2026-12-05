@@ -5,10 +5,10 @@ cargo e turno selecionados, com cartões colapsáveis (accordions) fiéis ao pad
 de visualização do agregador (conforme referência visual do projeto).
 """
 
-import json
-from datetime import date, datetime
-from pathlib import Path
-from typing import Any, Sequence
+from datetime import date
+from html import escape
+from typing import Sequence
+from urllib.parse import urlsplit
 
 import streamlit as st
 
@@ -206,55 +206,6 @@ POLLS_MODAL_CSS = """
 """
 
 
-def _load_extra_feed_metadata(year: int = 2026) -> dict[str, Any]:
-    """Carrega metadados complementares do feed de pesquisas publicadas se disponível.
-
-    Args:
-        year: Ano eleitoral analisado (default: 2026).
-
-    Returns:
-        dict[str, Any]: Mapeamento de registros e coeficientes de calibração empírica.
-    """
-    repo_root = Path(__file__).resolve().parent.parent.parent.parent
-    feed_path = (
-        repo_root
-        / "data"
-        / "raw"
-        / str(year)
-        / "presidente"
-        / f"feed_pesquisas_publicadas_{year}.json"
-    )
-
-    if not feed_path.exists():
-        return {"pesquisas_by_tse": {}, "vies_by_inst": {}, "fator_vies": 0.5}
-
-    try:
-        with open(feed_path, encoding="utf-8") as f:
-            feed_dict = json.load(f)
-
-        pesquisas_by_tse = {
-            str(p.get("registro_tse", "")).strip(): p
-            for p in feed_dict.get("pesquisas", [])
-            if "registro_tse" in p
-        }
-
-        vies_info = feed_dict.get("vies_1t", {})
-        fator_vies = float(vies_info.get("fator", 0.5))
-        vies_by_inst = {
-            str(line.get("instituto", "")).strip(): float(line.get("vies", 0.0))
-            for line in vies_info.get("linhas", [])
-            if "instituto" in line
-        }
-
-        return {
-            "pesquisas_by_tse": pesquisas_by_tse,
-            "vies_by_inst": vies_by_inst,
-            "fator_vies": fator_vies,
-        }
-    except (OSError, json.JSONDecodeError, ValueError):
-        return {"pesquisas_by_tse": {}, "vies_by_inst": {}, "fator_vies": 0.5}
-
-
 def _format_field_period_pt(d_ini: date, d_fim: date) -> str:
     """Formata o intervalo de datas do período de campo em português fluido.
 
@@ -276,28 +227,6 @@ def _format_field_period_pt(d_ini: date, d_fim: date) -> str:
     mes_ini = MESES_PT.get(d_ini.month, f"mês {d_ini.month}")
     mes_fim = MESES_PT.get(d_fim.month, f"mês {d_fim.month}")
     return f"campo de {d_ini.day} de {mes_ini} a {d_fim.day} de {mes_fim}"
-
-
-def _format_site_since(adicionada_iso: str | None, data_div: date) -> str:
-    """Formata a anotação de data/hora de publicação ou inclusão no agregador.
-
-    Args:
-        adicionada_iso: Timestamp ISO 8601 de inclusão no site se disponível.
-        data_div: Data de divulgação oficial da pesquisa.
-
-    Returns:
-        str: String formatada (ex.: 'No site desde 21/10 às 07h00' ou 'Divulgada em 21/10').
-    """
-    if adicionada_iso:
-        try:
-            # Trata formato ISO com offset timezone
-            dt_str = adicionada_iso.replace("Z", "+00:00")
-            dt = datetime.fromisoformat(dt_str)
-            return f"No site desde {dt.day:02d}/{dt.month:02d} às {dt.hour:02d}h{dt.minute:02d}"
-        except (ValueError, TypeError):
-            pass
-
-    return f"Divulgada em {data_div.day:02d}/{data_div.month:02d}"
 
 
 def _clean_html_str(html_content: str) -> str:
@@ -346,7 +275,6 @@ def _compute_poll_weights(
 def _build_poll_card_html(
     poll: PesquisaEleitoralSchema,
     weight_pct: float,
-    extra_feed_data: dict[str, Any],
     turno_num: int,
 ) -> str:
     """Gera o HTML estruturado de um cartão de pesquisa alinhado à referência de UI/UX.
@@ -354,21 +282,13 @@ def _build_poll_card_html(
     Args:
         poll: Contrato de dados da pesquisa eleitoral.
         weight_pct: Peso relativo no agregador em percentual.
-        extra_feed_data: Dicionário contendo dados extras do feed de pesquisas e viés.
         turno_num: Turno eleitoral (1 ou 2).
 
     Returns:
         str: Código HTML pronto para renderização via st.markdown.
     """
-    pesquisas_by_tse = extra_feed_data.get("pesquisas_by_tse", {})
-    vies_by_inst = extra_feed_data.get("vies_by_inst", {})
-    fator_vies = extra_feed_data.get("fator_vies", 0.5)
-
-    feed_item = pesquisas_by_tse.get(poll.id_registro_tse, {})
-    adicionada_iso = feed_item.get("adicionada_em")
-
     field_period_str = _format_field_period_pt(poll.data_inicio_campo, poll.data_fim_campo)
-    site_since_str = _format_site_since(adicionada_iso, poll.data_divulgacao)
+    site_since_str = f"Divulgada em {poll.data_divulgacao:%d/%m/%Y}"
 
     # Identifica candidatos ordenados por percentual de votos válidos
     validos = poll.votos_validos
@@ -386,38 +306,6 @@ def _build_poll_card_html(
 
     c1_val = validos.get(c1_name, 0.0)
     c2_val = validos.get(c2_name, 0.0)
-
-    # Cálculo da Correção de Viés (House Effect do 1º turno)
-    # Se vies foi positivo no 1º turno (superestimou c1), correção é negativa.
-    raw_vies = vies_by_inst.get(poll.instituto_nome_fantasia)
-    if raw_vies is not None:
-        bias_corr_pp = -float(raw_vies * fator_vies * 100.0)
-    else:
-        bias_corr_pp = 0.0
-
-    sign_str = "+" if bias_corr_pp > 0 else ""
-    bias_corr_str = f"{sign_str}{bias_corr_pp:.1f} p.p." if bias_corr_pp != 0.0 else "0,0 p.p."
-
-    # Cálculo do 'Candidato usado' no agregador
-    # Se houver rejeição, mistura 50% de votos válidos com 50% do voto potencial
-    rejeicao_dict = poll.rejeicao
-    rej_str = "não divulgada"
-    voto_potencial_str = "-"
-    c1_usado_val = c1_val + bias_corr_pp
-
-    if rejeicao_dict and c1_name in rejeicao_dict and c2_name in rejeicao_dict:
-        r1 = rejeicao_dict[c1_name]
-        r2 = rejeicao_dict[c2_name]
-        c1_short = c1_meta.get("short_name", c1_name)
-        c2_short = c2_meta.get("short_name", c2_name)
-        rej_str = f"{c1_short} {r1:.0f}% x {c2_short} {r2:.0f}%"
-
-        nao_rej_1 = max(0.1, 100.0 - r1)
-        nao_rej_2 = max(0.1, 100.0 - r2)
-        pot_1 = (nao_rej_1 / (nao_rej_1 + nao_rej_2)) * 100.0
-        voto_potencial_str = f"{pot_1:.1f}%"
-        # Mistura 50% de intenção (já corrigida de viés) + 50% voto potencial
-        c1_usado_val = 0.5 * (c1_val + bias_corr_pp) + 0.5 * pot_1
 
     # Renderização da barra bipartida (2º turno) ou empilhada (1º turno)
     if turno_num == 2 and len(cands_sorted) >= 2:
@@ -445,54 +333,45 @@ def _build_poll_card_html(
             c_meta = CANDIDATE_METADATA_REGISTRY.get(cand, {"color": "#64748B"})
             label = f"{pct:.1f}%" if width >= 10.0 else ""
             bar_html_parts.append(
-                f'<div class="poll-bar-seg poll-bar-seg-center" style="width: {width:.1f}%; background-color: {c_meta["color"]};" title="{cand}: {pct:.1f}%">'
+                f'<div class="poll-bar-seg poll-bar-seg-center" style="width: {width:.1f}%; background-color: {c_meta["color"]};" title="{escape(cand, quote=True)}: {pct:.1f}%">'
                 f"{label}"
                 f"</div>"
             )
         bar_html_parts.append("</div>")
 
     # Linha de métricas resumo
-    c1_display = c1_meta.get("short_name", c1_name)
-    metric_label_usado = f"{c1_display} usado" if turno_num == 2 else f"{c1_display} válidos"
-    metric_val_usado = f"{c1_usado_val:.1f}%" if turno_num == 2 else f"{c1_val:.1f}%"
-
-    # Construção do 'Divulgado como'
-    if turno_num == 2 and len(cands_sorted) >= 2:
-        tot_c1 = totais.get(c1_name, 0.0)
-        tot_c2 = totais.get(c2_name, 0.0)
-        divulgado_como = (
-            f"{c1_display} {tot_c1:.0f}% x {c2_meta.get('short_name', c2_name)} {tot_c2:.0f}%"
-        )
-    else:
-        parts_tot = [f"{c}: {totais.get(c, 0.0):.1f}%" for c in cands_sorted[:4]]
-        divulgado_como = " | ".join(parts_tot)
-        if poll.percentual_brancos_nulos > 0:
-            divulgado_como += f" (Brancos/Nulos: {poll.percentual_brancos_nulos:.1f}%)"
-        if poll.percentual_indecisos > 0:
-            divulgado_como += f" (Indecisos: {poll.percentual_indecisos:.1f}%)"
+    c1_display = escape(c1_meta.get("short_name", c1_name))
+    metric_label_usado = f"{c1_display} válidos"
+    if poll.validos_publicados is False:
+        metric_label_usado += " (recalculados)"
+    metric_val_usado = f"{c1_val:.1f}%"
+    reported = totais or validos
+    base = "totais" if totais else "válidos"
+    parts = " | ".join(f"{escape(c)}: {pct:.2f}%" for c, pct in reported.items())
+    divulgado_como = f"Votos {base} · {parts}"
+    if poll.percentual_brancos_nulos is not None:
+        divulgado_como += f" (Brancos/nulos: {poll.percentual_brancos_nulos:.1f}%)"
+    if poll.percentual_indecisos is not None:
+        divulgado_como += f" (Indecisos: {poll.percentual_indecisos:.1f}%)"
 
     # Válidos detalhado
     if turno_num == 2 and len(cands_sorted) >= 2:
         validos_detalhe = f"{c1_val:.1f}%"
     else:
-        validos_detalhe = " | ".join([f"{c}: {validos[c]:.1f}%" for c in cands_sorted[:4]])
+        validos_detalhe = " | ".join([f"{escape(c)}: {validos[c]:.1f}%" for c in cands_sorted[:4]])
 
     # Links para Fontes
     fontes_links: list[str] = []
-    raw_urls_feed = feed_item.get("urls", "")
-    if raw_urls_feed:
-        url_list = str(raw_urls_feed).split()
-        for i, u in enumerate(url_list[:2], 1):
-            fontes_links.append(f'<a href="{u}" target="_blank" class="poll-link">fonte {i} ↗</a>')
-    elif poll.url_fonte_publicacao:
-        fontes_links.append(
-            f'<a href="{poll.url_fonte_publicacao}" target="_blank" class="poll-link">fonte 1 ↗</a>'
-        )
-
-    if poll.url_tse_pesqele:
-        fontes_links.append(
-            f'<a href="{poll.url_tse_pesqele}" target="_blank" class="poll-link">registro TSE ↗</a>'
-        )
+    for url, label in (
+        (poll.url_fonte_publicacao, "Publicação original"),
+        (poll.url_tse_pesqele, "Registro TSE"),
+    ):
+        if url and urlsplit(url).scheme in {"http", "https"}:
+            safe_url = escape(url, quote=True)
+            fontes_links.append(
+                f'<a href="{safe_url}" target="_blank" rel="noopener" '
+                f'class="poll-link">{label} ↗</a>'
+            )
 
     fontes_html = " &nbsp;|&nbsp; ".join(fontes_links) if fontes_links else "Não informada"
 
@@ -503,23 +382,17 @@ def _build_poll_card_html(
     )
     modo_coleta_str = METODOLOGIA_LABEL_MAP.get(metodologia_val, metodologia_val.lower())
 
+    confidence = (
+        f" ({poll.nivel_confianca:.0%} de confiança)"
+        if poll.nivel_confianca is not None else ""
+    )
     # Formata número de entrevistados com separador de milhar (ponto)
     amostra_formatada = f"{poll.tamanho_amostra:,}".replace(",", ".")
-
-    # Link TSE no valor do registro
-    if poll.url_tse_pesqele:
-        registro_tse_html = (
-            f'<a href="{poll.url_tse_pesqele}" target="_blank" class="poll-link">'
-            f"{poll.id_registro_tse} ↗"
-            f"</a>"
-        )
-    else:
-        registro_tse_html = poll.id_registro_tse
 
     card_html = f"""
     <div class="poll-card">
         <div class="poll-card-header">
-            <div class="poll-inst-name">{poll.instituto_nome_fantasia}</div>
+            <div class="poll-inst-name">{escape(poll.instituto_nome_fantasia)}</div>
             <div class="poll-field-period">{field_period_str}</div>
         </div>
         <div class="poll-site-since">{site_since_str}</div>
@@ -549,7 +422,7 @@ def _build_poll_card_html(
             <div class="poll-details-body">
                 <div class="poll-detail-row">
                     <span class="poll-detail-label">Registro TSE</span>
-                    <span class="poll-detail-value">{registro_tse_html}</span>
+                    <span class="poll-detail-value">{escape(poll.id_registro_tse)}</span>
                 </div>
                 <div class="poll-detail-row">
                     <span class="poll-detail-label">Campo</span>
@@ -560,28 +433,12 @@ def _build_poll_card_html(
                     <span class="poll-detail-value">{poll.data_divulgacao.day:02d}/{poll.data_divulgacao.month:02d}/{poll.data_divulgacao.year}</span>
                 </div>
                 <div class="poll-detail-row">
-                    <span class="poll-detail-label">No site desde</span>
-                    <span class="poll-detail-value">{site_since_str.replace("No site desde ", "").replace("Divulgada em ", "")}</span>
-                </div>
-                <div class="poll-detail-row">
                     <span class="poll-detail-label">Divulgado como</span>
                     <span class="poll-detail-value">{divulgado_como}</span>
                 </div>
                 <div class="poll-detail-row">
                     <span class="poll-detail-label">{c1_display} válidos</span>
                     <span class="poll-detail-value">{validos_detalhe}</span>
-                </div>
-                <div class="poll-detail-row">
-                    <span class="poll-detail-label">Correção de viés</span>
-                    <span class="poll-detail-value">{bias_corr_str}</span>
-                </div>
-                <div class="poll-detail-row">
-                    <span class="poll-detail-label">Rejeição {c1_display} x {c2_meta.get("short_name", c2_name)}</span>
-                    <span class="poll-detail-value">{rej_str}</span>
-                </div>
-                <div class="poll-detail-row">
-                    <span class="poll-detail-label">Voto potencial (mistura)</span>
-                    <span class="poll-detail-value">{voto_potencial_str}</span>
                 </div>
                 <div class="poll-detail-row">
                     <span class="poll-detail-label">Modo de coleta</span>
@@ -593,7 +450,7 @@ def _build_poll_card_html(
                 </div>
                 <div class="poll-detail-row">
                     <span class="poll-detail-label">Margem de erro declarada</span>
-                    <span class="poll-detail-value">&plusmn;{poll.margem_erro_declarada:.1f} p.p. (95% confiança)</span>
+                    <span class="poll-detail-value">&plusmn;{poll.margem_erro_declarada:.1f} p.p.{confidence}</span>
                 </div>
                 <div class="poll-detail-row">
                     <span class="poll-detail-label">Fontes</span>
@@ -634,7 +491,7 @@ def render_polls_list_content(
     st.markdown(
         f"""
         <div class="poll-criteria-banner">
-            Só entram pesquisas {escopo_label}, de <b>{turno_label}</b>, registradas no TSE, com números conferidos na fonte.
+            Pesquisas {escopo_label} de <b>{turno_label}</b> incluídas no recorte selecionado.
             Se o registro citado na divulgação ainda não aparece no cadastro aberto do TSE, a pesquisa entra como pendente e sai se ele não aparecer em até 5 dias.
             O peso de cada uma é proporcional ao número de entrevistados e cai pela metade a cada 14 dias desde o fim do campo
             (<i>pesquisas mais perto da eleição erram menos</i>).
@@ -678,7 +535,6 @@ def render_polls_list_content(
         )
 
     # Filtragem e cálculo de pesos
-    extra_feed_data = _load_extra_feed_metadata(year=ano_eleicao)
     weights_map = _compute_poll_weights(polls, half_life_days=14.0)
 
     filtered_polls = [
@@ -726,7 +582,6 @@ def render_polls_list_content(
         card_html = _build_poll_card_html(
             poll=poll,
             weight_pct=w_pct,
-            extra_feed_data=extra_feed_data,
             turno_num=turno_num,
         )
         cards_html_list.append(card_html)

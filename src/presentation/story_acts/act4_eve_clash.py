@@ -16,6 +16,75 @@ from src.presentation.components.forest_plot import create_forest_plot
 from src.transformations.schemas import PesquisaEleitoralSchema, ResultadoOficialTSESchema
 
 
+def render_edition_comparison(
+    polls: Sequence[PesquisaEleitoralSchema],
+    result: ResultadoOficialTSESchema | None,
+) -> None:
+    """Compara pesquisas conferidas e apuração na mesma base de válidos.
+
+    Args:
+        polls: Pesquisas do recorte de véspera.
+        result: Resultado oficial da disputa.
+
+    Returns:
+        None.
+
+    Raises:
+        Nenhuma exceção própria.
+    """
+    if not polls or result is None or not result.apuracao_concluida:
+        st.info("A comparação aguarda pesquisas conferidas e a apuração oficial.")
+        return
+
+    ordered = sorted(result.resultado_nominal.items(), key=lambda x: -x[1])
+    if len(ordered) < 2:
+        st.info("A comparação precisa do resultado dos dois primeiros colocados.")
+        return
+
+    (first, official_first), (second, official_second) = ordered[:2]
+    official_margin = official_first - official_second
+    records = []
+    for poll in sorted(polls, key=lambda p: p.data_divulgacao, reverse=True):
+        votes = poll.votos_validos
+        if first not in votes or second not in votes:
+            continue
+        records.append({
+            "Instituto": poll.instituto_nome_fantasia,
+            "Registro": poll.id_registro_tse,
+            "Divulgação": poll.data_divulgacao,
+            "Base": (
+                "Válidos publicados" if poll.validos_publicados
+                else "Válidos recalculados"
+            ),
+            f"{first} (%)": votes[first],
+            f"{second} (%)": votes[second],
+            f"{first} − urna (p.p.)": round(votes[first] - official_first, 2),
+            f"{second} − urna (p.p.)": round(votes[second] - official_second, 2),
+            "Diferença da margem (p.p.)": round(
+                (votes[first] - votes[second]) - official_margin, 2
+            ),
+            "Publicação original": poll.url_fonte_publicacao,
+        })
+
+    if not records:
+        st.info("O recorte ainda não tem pesquisas comparáveis com a apuração.")
+        return
+
+    st.markdown("### Pesquisas de véspera e apuração")
+    st.caption(
+        f"Urna em votos válidos · {first} {official_first:.2f}% · "
+        f"{second} {official_second:.2f}%. "
+        f"A margem é a diferença de {first} para {second}. "
+        "Quando recalculados, os válidos vêm das intenções nominais publicadas."
+    )
+    st.dataframe(
+        records,
+        column_config={"Publicação original": st.column_config.LinkColumn()},
+        hide_index=True,
+        width="stretch",
+    )
+
+
 def render_act4(
     eve_polls: Sequence[PesquisaEleitoralSchema],
     tse_result: ResultadoOficialTSESchema | None,

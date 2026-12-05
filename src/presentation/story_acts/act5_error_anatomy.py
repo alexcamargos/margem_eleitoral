@@ -331,7 +331,7 @@ def render_act5(
             {
                 "Instituto": p.instituto_nome_fantasia,
                 "Campo até": p.data_fim_campo.strftime("%d/%m"),
-                "Erro Líder (M3)": m3,
+                "Erro absoluto do líder": m3,
                 "Desvio Margem (M5)": m5,
                 "Log-Odds Viés (A)": log_odds,
                 "IC 95% Líder": f"[{ci_inf:.1f}%, {ci_sup:.1f}%]",
@@ -435,7 +435,7 @@ def render_act5(
             """
             <div style="color: #94A3B8; font-size: 13px; margin-bottom: 12px; line-height: 1.5;">
                 Tabela de auditoria estatística padronizada conforme as diretrizes da <b>WAPOR/AAPOR</b>:
-                desvio no líder (M3), desvio na margem (M5), razão de chances logarítmica (Log-Odds de Viés)
+                erro absoluto do líder, desvio na margem (M5), razão de chances logarítmica (Log-Odds de Viés)
                 e verificação de cobertura do intervalo de confiança de 95% ajustado por <i>deff</i>.
             </div>
             """,
@@ -459,7 +459,7 @@ def render_act5(
             selection_mode="single-row",
             key=f"act5_formal_polls_table_{table_version_f}",
             column_config={
-                "Erro Líder (M3)": st.column_config.NumberColumn("Erro Líder (M3)", format="%.2f"),
+                "Erro absoluto do líder": st.column_config.NumberColumn("Erro absoluto do líder", format="%.2f"),
                 "Desvio Margem (M5)": st.column_config.NumberColumn(
                     "Desvio Margem (M5)", format="%.2f"
                 ),

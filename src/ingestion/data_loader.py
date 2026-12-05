@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from src.ingestion.pesqele_collector import PesqEleCollector
 from src.ingestion.pipeline import run_etl_for_year
 from src.ingestion.tse_results import TSEResultsExtractor
+from src.transformations.normalizer import TaxonomyNormalizer
 from src.transformations.schemas import (
     AbrangenciaEnum,
     MetodologiaEnum,
@@ -165,11 +166,18 @@ def polars_to_polls(df: pl.DataFrame) -> list[PesquisaEleitoralSchema]:
     valid_cols = [c for c in col_names if c.startswith("validos_")]
     tot_cols = [c for c in col_names if c.startswith("totais_")]
 
+    normalizer = TaxonomyNormalizer()
     for row in df.iter_rows(named=True):
         validos = {
-            c.replace("validos_", ""): float(row[c]) for c in valid_cols if row[c] is not None
+            normalizer.normalize_candidate(c.removeprefix("validos_")): float(row[c])
+            for c in valid_cols
+            if row[c] is not None
         }
-        totais = {c.replace("totais_", ""): float(row[c]) for c in tot_cols if row[c] is not None}
+        totais = {
+            normalizer.normalize_candidate(c.removeprefix("totais_")): float(row[c])
+            for c in tot_cols
+            if row[c] is not None
+        }
 
         dt_inicio = row["data_inicio_campo"]
         if isinstance(dt_inicio, str):
@@ -205,6 +213,7 @@ def polars_to_polls(df: pl.DataFrame) -> list[PesquisaEleitoralSchema]:
             deff_estimado=row["deff_estimado"],
             votos_totais=totais,
             votos_validos=validos,
+            validos_publicados=row.get("base_validos_publicados"),
             percentual_indecisos=row["percentual_indecisos"],
             percentual_brancos_nulos=row["percentual_brancos_nulos"],
             turno=row["turno"],
@@ -230,6 +239,7 @@ def get_election_dataset(
     include_subnational: bool = False,
     cargo: str = "PRESIDENTE",
     uf: str | None = None,
+    published_only: bool = False,
 ) -> tuple[
     ResultadoOficialTSESchema | None, list[PesquisaEleitoralSchema], list[PesquisaEleitoralSchema]
 ]:
@@ -246,6 +256,7 @@ def get_election_dataset(
             (default: False para manter a auditoria nacional dos Atos 2 a 5).
         cargo: Cargo eletivo em auditoria ('PRESIDENTE', 'GOVERNADOR', 'SENADOR').
         uf: Sigla da Unidade Federativa (UF) para filtragem de pleitos subnacionais (ex.: 'SP', 'PE').
+        published_only: Lê artefatos locais e exige a edição aprovada para presidente em 2026.
 
     Returns:
         tuple[ResultadoOficialTSESchema | None, list[PesquisaEleitoralSchema], list[PesquisaEleitoralSchema]]:
@@ -274,10 +285,12 @@ def get_election_dataset(
 
     tse_json_path = processed_dir / "presidente" / f"resultado_oficial_{year}_t{turno}.json"
 
-    # Se os arquivos processados de presidente não existirem, executa o pipeline de ETL sob demanda
-    if not parquet_path.exists() and canonical_cargo == "PRESIDENTE":
+    if published_only and year == 2026 and canonical_cargo == "PRESIDENTE":
+        parquet_path = processed_dir / "presidente" / f"edicao_{year}.parquet"
+
+    if not published_only and not parquet_path.exists() and canonical_cargo == "PRESIDENTE":
         run_etl_for_year(year=year, turno=turno)
-    elif not parquet_path.exists():
+    elif not published_only and not parquet_path.exists():
         # Fallback para o arquivo consolidado de pesquisas se o cargo estiver nele
         fallback_path = processed_dir / "presidente" / f"pesquisas_{year}.parquet"
         if fallback_path.exists():
@@ -298,7 +311,8 @@ def get_election_dataset(
             )
             tse_result = None
     elif (
-        canonical_cargo == "PRESIDENTE"
+        not published_only
+        and canonical_cargo == "PRESIDENTE"
         and Path(
             repo_root
             / "data"
@@ -328,7 +342,11 @@ def get_election_dataset(
 
     try:
         df_polls = pl.read_parquet(parquet_path)
-        if "abrangencia" not in df_polls.columns and canonical_cargo == "PRESIDENTE":
+        if (
+            not published_only
+            and "abrangencia" not in df_polls.columns
+            and canonical_cargo == "PRESIDENTE"
+        ):
             run_etl_for_year(year=year, turno=turno)
             df_polls = pl.read_parquet(parquet_path)
     except (OSError, pl.exceptions.PolarsError, ValueError, KeyError, csv.Error) as exc:
@@ -345,7 +363,13 @@ def get_election_dataset(
     all_polls_filtered = [p for p in all_polls if p.cargo == canonical_cargo and p.turno == turno]
 
     # Se for o 2º turno de 2026 de presidente e ainda não houver pesquisas no Parquet, sincroniza automaticamente
-    if turno == 2 and not all_polls_filtered and year == 2026 and canonical_cargo == "PRESIDENTE":
+    if (
+        not published_only
+        and turno == 2
+        and not all_polls_filtered
+        and year == 2026
+        and canonical_cargo == "PRESIDENTE"
+    ):
         collector = PesqEleCollector(year=year)
         collector.sync_official_second_round_polls()
         df_polls = pl.read_parquet(parquet_path)
@@ -363,10 +387,12 @@ def get_election_dataset(
             p for p in all_polls_filtered if p.abrangencia == AbrangenciaEnum.NACIONAL
         ]
 
-    # 3. Segrega pesquisas de véspera (<= 72 horas / 3 dias da eleição, estritamente pré-eleição)
     election_date = get_election_date(year=year, turno=turno)
+    release_cutoff = election_date.toordinal() - int(published_only)
     eve_polls = [
-        p for p in all_polls_filtered if 0 <= (election_date - p.data_fim_campo).days <= cutoff_days
+        p for p in all_polls_filtered
+        if 0 <= (election_date - p.data_fim_campo).days <= cutoff_days
+        and p.data_divulgacao.toordinal() <= release_cutoff
     ]
 
     return tse_result, eve_polls, all_polls_filtered

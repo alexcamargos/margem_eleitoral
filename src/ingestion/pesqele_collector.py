@@ -283,6 +283,7 @@ class PesqEleCollector(BaseElectionDataExtractor):
                         "conre": r.get("CD_CONRE", "").strip(),
                         "cargo": "PRESIDENTE",
                         "ano": self.year,
+                        "uf_registro": r.get("SG_UF", "").strip().upper(),
                         "abrangencia": abrang_enum.value,
                         "uf": uf_code,
                         "regiao": reg_code,
@@ -541,6 +542,7 @@ class PesqEleCollector(BaseElectionDataExtractor):
                 "nivel_confianca": p.nivel_confianca,
                 "metodologia": p.metodologia.value,
                 "deff_estimado": p.deff_estimado,
+                "base_validos_publicados": p.validos_publicados,
                 "percentual_indecisos": p.percentual_indecisos,
                 "percentual_brancos_nulos": p.percentual_brancos_nulos,
                 "turno": p.turno,
@@ -591,7 +593,9 @@ class PesqEleCollector(BaseElectionDataExtractor):
 
         # Também persiste o censo de registros oficiais do TSE se disponível
         try:
-            self.save_tse_registration_census()
+            self.save_tse_registration_census(
+                dest_path.with_name(f"pesquisas_registradas_tse_{self.year}.parquet")
+            )
         except (OSError, httpx.HTTPError, zipfile.BadZipFile) as exc:
             logger.warning(
                 "Não foi possível persistir o censo de registros do TSE (%s): %s",
